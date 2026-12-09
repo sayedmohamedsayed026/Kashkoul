@@ -10,9 +10,9 @@
     "seed:sql": "node scripts/build-seed-sql.mjs"
   },
   "dependencies": {
-    "@fontsource/ibm-plex-sans": "^5.3.1",
-    "@fontsource/ibm-plex-sans-arabic": "^5.3.1",
+    "@fontsource/cairo": "^5.3.1",
     "@fontsource/jetbrains-mono": "^5.3.1",
+    "@fontsource/poppins": "^5.3.1",
     "@supabase/supabase-js": "^2.120.0",
     "next": "16.5.1",
     "react": "^19.2.0",

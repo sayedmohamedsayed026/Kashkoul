@@ -21,32 +21,27 @@ export default async function TagPage({ params }: Props) {
 
   return (
     <>
-      <section className="page">
-        <div className="kk-sheet">
-          <div className="kk-margin-col">
-            <span className="kk-meta">{String(entries.length).padStart(2, "0")}</span>
-          </div>
-          <div className="writing">
-            <h1 className="entry-title">
-              <span dir="ltr">#{decoded}</span>
-            </h1>
-            <p className="kk-meta-ar" style={{ marginBlockStart: "var(--kk-space-2)" }}>
-              كل المدخلات اللي فيها الوسم ده.
-            </p>
-          </div>
-        </div>
+      <section className="page hero">
+        <h1>
+          <span dir="ltr">#{decoded}</span>
+        </h1>
+        <p>كل المدخلات اللي فيها الوسم ده.</p>
       </section>
 
-      <section className="page" style={{ marginBlockStart: "var(--kk-space-8)" }}>
+      <section className="page" aria-labelledby="tagged">
+        <div className="section-head">
+          <h2 id="tagged">مدخلات</h2>
+          <span className="section-count">{String(entries.length).padStart(2, "0")}</span>
+        </div>
+
         {entries.length === 0 ? (
-          <div className="kk-sheet">
-            <div className="kk-margin-col" aria-hidden="true" />
-            <div className="writing">
-              <p className="text-small text-ink-soft">
-                مفيش مدخلات بالوسم ده. <Link className="kk-link" href="/">شوف كل المدخلات</Link>.
-              </p>
-            </div>
-          </div>
+          <p className="empty-note">
+            مفيش مدخلات بالوسم ده.{" "}
+            <Link className="kk-link" href="/">
+              شوف كل المدخلات
+            </Link>
+            .
+          </p>
         ) : (
           <ul className="index">
             {entries.map((entry) => (
