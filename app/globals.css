@@ -1,0 +1,280 @@
+@import "tailwindcss";
+@import "../styles/kashkoul-tokens.css";
+
+/* ============================================================================
+   Kashkoul — app layout.
+   Every colour, size, gap and rule comes from styles/kashkoul-tokens.css.
+   Nothing here invents a new value; it only arranges the page.
+   ========================================================================= */
+
+/* The page column: measure + margin gutter + breathing room. */
+.page {
+  width: 100%;
+  max-width: calc(var(--kk-measure) + var(--kk-gutter) + var(--kk-space-12) * 2);
+  margin-inline: auto;
+  padding-inline: var(--kk-space-6);
+}
+
+/* ---------- header ---------- */
+.site-header {
+  border-block-end: 1px solid var(--kk-ink);
+  padding-block: var(--kk-space-6) var(--kk-space-4);
+}
+.site-header__row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--kk-space-6);
+  flex-wrap: wrap;
+}
+.site-nav {
+  display: flex;
+  gap: var(--kk-space-6);
+  align-items: baseline;
+}
+.site-nav a {
+  font-size: var(--kk-small);
+  line-height: var(--kk-small-leading);
+  color: var(--kk-ink-soft);
+  text-decoration: none;
+}
+.site-nav a:hover {
+  color: var(--kk-margin-ink);
+  border-bottom: 1px solid var(--kk-margin-ink);
+}
+
+/* ---------- the wordmark: one component, replaceable in one file ---------- */
+.wordmark {
+  display: inline-grid;
+  justify-items: start;
+  gap: 2px;
+  text-decoration: none;
+  color: var(--kk-ink);
+}
+.wordmark__top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.wordmark__mark {
+  position: relative;
+  width: 26px;
+  height: 30px;
+  border: 1.5px solid var(--kk-ink);
+  border-radius: 2px;
+  display: grid;
+  align-content: center;
+  gap: 3px;
+  padding-inline: 9px 5px;
+}
+.wordmark__mark::before {
+  content: "";
+  position: absolute;
+  inset-block: 3px;
+  inset-inline-start: 5px;
+  width: 1.5px;
+  background: var(--kk-margin);
+}
+.wordmark__mark span {
+  display: block;
+  height: 1px;
+  background: var(--kk-rule-strong);
+}
+.wordmark__ar {
+  font-family: var(--kk-font-ar);
+  font-size: 34px;
+  line-height: 40px;
+  font-weight: 700;
+}
+.wordmark__la {
+  font-family: var(--kk-font-mono);
+  font-size: 11px;
+  line-height: 16px;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: var(--kk-ink-soft);
+}
+
+/* ---------- the index: one sheet per entry, margin column on the right ---- */
+.index {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.index > li {
+  border-block-start: 1px solid var(--kk-rule);
+}
+.index > li:first-child {
+  border-block-start: 0;
+}
+.index .kk-sheet {
+  padding-block: var(--kk-space-6);
+}
+
+/* ---------- writing column ---------- */
+.writing {
+  min-width: 0;
+}
+.entry-title {
+  font-size: var(--kk-h1);
+  line-height: var(--kk-h1-leading);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin: 0;
+  text-wrap: balance;
+}
+.entry-title a {
+  text-decoration: none;
+}
+.entry-title a:hover {
+  color: var(--kk-margin-ink);
+}
+.index .entry-title {
+  font-size: var(--kk-h2);
+  line-height: var(--kk-h2-leading);
+}
+
+/* section label: Arabic, so it stays in the Arabic face, never mono */
+.kk-label {
+  display: flex;
+  align-items: center;
+  gap: var(--kk-space-3);
+  font-family: var(--kk-font-ar);
+  font-size: var(--kk-small);
+  line-height: var(--kk-leading);
+  font-weight: 600;
+  color: var(--kk-ink-soft);
+  margin: 0;
+}
+.kk-label::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--kk-rule-strong);
+}
+
+/* points: an en dash in the margin red, text on the ruled line */
+.points {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.points > li {
+  position: relative;
+  padding-inline-start: var(--kk-leading);
+}
+.points > li::before {
+  content: "—";
+  position: absolute;
+  inset-inline-start: 0;
+  color: var(--kk-margin);
+}
+
+/* terms: term on the line, meaning under it */
+.terms {
+  margin: 0;
+}
+.terms dt {
+  font-weight: 600;
+}
+.terms dd {
+  margin: 0;
+  color: var(--kk-ink-soft);
+}
+.terms > div + div {
+  margin-block-start: var(--kk-leading);
+}
+
+/* code sits outside the ruled grid, so it keeps its own leading */
+.code-wrap {
+  margin-block-start: var(--kk-space-10);
+}
+.code-wrap pre {
+  margin: var(--kk-space-3) 0 0;
+  white-space: pre;
+  tab-size: 2;
+}
+
+/* the takeaway: the one line to remember */
+.review-wrap {
+  margin-block-start: var(--kk-space-10);
+}
+.review-label {
+  font-family: var(--kk-font-ar);
+  font-size: var(--kk-meta);
+  line-height: var(--kk-meta-leading);
+  color: var(--kk-ink-soft);
+}
+
+/* ---------- tag row in the margin column ---------- */
+.tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kk-space-1) var(--kk-space-2);
+  margin-block-start: var(--kk-space-2);
+}
+.kk-tag::before {
+  margin-inline-end: 1px;
+}
+
+/* ---------- about page ---------- */
+.prose-note p {
+  margin: 0;
+}
+.prose-note p + p {
+  margin-block-start: var(--kk-leading);
+}
+
+/* ============================================================================
+   Below 640px the 112px margin gutter cannot survive: it collapses to zero
+   and the date and tags move above the title. The red rule turns into a
+   horizontal mark under that meta row, so the identity still reads.
+   ========================================================================= */
+@media (max-width: 639px) {
+  .page {
+    padding-inline: var(--kk-space-4);
+  }
+  .kk-sheet {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding-block: var(--kk-space-4);
+  }
+  .kk-sheet > .kk-margin-col {
+    border-inline-end: 0;
+    padding-inline-end: 0;
+    text-align: start;
+    border-block-end: 1.5px solid var(--kk-margin);
+    padding-block-end: var(--kk-space-2);
+    margin-block-end: var(--kk-space-4);
+    display: flex;
+    align-items: baseline;
+    gap: var(--kk-space-3);
+    flex-wrap: wrap;
+  }
+  .kk-margin-col .tag-row {
+    margin-block-start: 0;
+  }
+  /* a spacer column has nothing to say on a phone: no stray red rule */
+  .kk-sheet > .kk-margin-col:empty {
+    display: none;
+  }
+  .index .entry-title {
+    font-size: var(--kk-h3);
+    line-height: var(--kk-h3-leading);
+  }
+  .wordmark__ar {
+    font-size: 28px;
+    line-height: 34px;
+  }
+  .site-header__row {
+    align-items: flex-start;
+  }
+}
+
+/* Arabic meta text: same size as .kk-meta, but it must never be mono or LTR. */
+.kk-meta-ar {
+  font-family: var(--kk-font-ar);
+  font-size: var(--kk-meta);
+  line-height: var(--kk-meta-leading);
+  color: var(--kk-ink-soft);
+}

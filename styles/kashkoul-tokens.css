@@ -1,0 +1,282 @@
+/* ============================================================================
+   Kashkoul — design tokens
+   Drop this into a Next.js app: import once from app/globals.css
+   (@import "../styles/kashkoul-tokens.css";) before your own rules.
+
+   The whole identity comes from one object: an Egyptian school notebook.
+   Ruled lines, a red margin rule down the page, a coloured cover.
+   So the geometry below is not decoration. The ruled line IS the body
+   line-height, and the margin rule IS a grid column. Keep them in sync:
+   if you change --kk-leading, the ruled paper follows automatically.
+   ========================================================================= */
+
+:root {
+  /* ---- colour ------------------------------------------------------------
+     paper   the page you write on
+     sunk    a block pasted on the page (code, definitions)
+     rule    the ruled lines
+     ink     body text
+     soft    secondary text, captions
+     margin  the red rule in the margin (never use for small text: 4.4:1)
+     margin-ink  red for text and links (5.6:1 on paper)
+     ballpoint   links, code keywords, tags
+     check   the one line you want to remember a month later
+  */
+  --kk-paper: #FAF6EC;
+  --kk-paper-sunk: #F2EBDA;
+  --kk-rule: #E4DCCB;
+  --kk-rule-strong: #CFC4AC;
+  --kk-ink: #14110F;
+  --kk-ink-soft: #5B5346;
+  --kk-margin: #C8452D;
+  --kk-margin-ink: #B03A24;
+  --kk-ballpoint: #274B7A;
+  --kk-check: #3F6B4F;
+
+  /* ---- geometry --------------------------------------------------------- */
+  --kk-base: 4px;            /* every gap is a multiple of this */
+  --kk-leading: 28px;        /* body line-height = ruled line spacing */
+  --kk-rule-width: 1px;
+  --kk-margin-rule-width: 1.5px;
+  --kk-gutter: 112px;        /* margin column: dates, tags, "reviewed" */
+  --kk-measure: 720px;       /* max width of a paragraph */
+
+  /* ---- radii: a notebook has square corners ------------------------------ */
+  --kk-radius-none: 0px;
+  --kk-radius-sm: 2px;
+  --kk-radius-md: 3px;
+
+  /* ---- spacing ---------------------------------------------------------- */
+  --kk-space-1: 4px;
+  --kk-space-2: 8px;
+  --kk-space-3: 12px;
+  --kk-space-4: 16px;
+  --kk-space-5: 20px;
+  --kk-space-6: 24px;
+  --kk-space-8: 32px;
+  --kk-space-10: 40px;
+  --kk-space-12: 48px;
+  --kk-space-16: 64px;
+  --kk-space-20: 80px;
+  --kk-space-24: 96px;
+
+  /* ---- type -------------------------------------------------------------
+     Arabic  IBM Plex Sans Arabic   (UI, prose)
+     Latin   IBM Plex Sans          (same family, Latin shapes)
+     Mono    JetBrains Mono         (dates, tags, code, labels)
+
+     With next/font, point these at the generated variables instead:
+       --kk-font-ar: var(--font-plex-arabic), sans-serif;
+  */
+  --kk-font-ar: "IBM Plex Sans Arabic", "Noto Sans Arabic", system-ui, sans-serif;
+  --kk-font-latin: "IBM Plex Sans", "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --kk-font-mono: "JetBrains Mono", ui-monospace, "SF Mono", monospace;
+
+  --kk-display: 44px;  --kk-display-leading: 52px;
+  --kk-h1: 32px;       --kk-h1-leading: 48px;
+  --kk-h2: 26px;       --kk-h2-leading: 36px;
+  --kk-h3: 20px;       --kk-h3-leading: 30px;
+  --kk-body: 17px;     --kk-body-leading: 28px;
+  --kk-small: 15px;    --kk-small-leading: 24px;
+  --kk-meta: 12px;     --kk-meta-leading: 20px;
+  --kk-meta-tracking: 0.14em;
+
+  /* ---- motion: there is none. no shadows, no gradients, no easing -------- */
+  --kk-shadow-none: none;
+}
+
+/* ============================================================================
+   Base
+   ========================================================================= */
+html {
+  background: var(--kk-paper);
+  color: var(--kk-ink);
+}
+
+body {
+  font-family: var(--kk-font-ar);
+  font-size: var(--kk-body);
+  line-height: var(--kk-body-leading);
+  background: var(--kk-paper);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--kk-margin);
+  color: var(--kk-paper);
+}
+
+/* ============================================================================
+   Structure — the page, the margin, the ruled lines
+   ========================================================================= */
+
+/* A sheet: margin column + writing column. Works in RTL and LTR. */
+.kk-sheet {
+  display: grid;
+  grid-template-columns: var(--kk-gutter) minmax(0, 1fr);
+  padding-block: var(--kk-space-8);
+}
+
+/* The red rule belongs to the margin column, on its end edge.
+   It runs the full height of the sheet, including behind the blocks. */
+.kk-sheet > .kk-margin-col {
+  border-inline-end: var(--kk-margin-rule-width) solid var(--kk-margin);
+  padding-inline-end: var(--kk-space-4);
+  text-align: end;
+}
+
+/* Writing on ruled paper: one rule per line of body text.
+   Put this on the element whose children are body-size text. */
+.kk-ruled {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0 calc(var(--kk-leading) - var(--kk-rule-width)),
+    var(--kk-rule) calc(var(--kk-leading) - var(--kk-rule-width)) var(--kk-leading)
+  );
+}
+.kk-ruled > * {
+  line-height: var(--kk-leading);
+}
+
+/* Monospace meta: dates, tags, section labels. Latin only, uppercase. */
+.kk-meta {
+  font-family: var(--kk-font-mono);
+  font-size: var(--kk-meta);
+  line-height: var(--kk-meta-leading);
+  letter-spacing: var(--kk-meta-tracking);
+  text-transform: uppercase;
+  color: var(--kk-ink-soft);
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+/* A pasted block: code, definitions. No radius to speak of, no shadow. */
+.kk-block {
+  background: var(--kk-paper-sunk);
+  border: var(--kk-rule-width) solid var(--kk-rule);
+  border-radius: var(--kk-radius-sm);
+  padding: var(--kk-space-4) var(--kk-space-5);
+  font-family: var(--kk-font-mono);
+  font-size: 13px;
+  line-height: 24px;
+  direction: ltr;
+  text-align: left;
+  overflow-x: auto;
+}
+
+/* Tags are text, not pills. */
+.kk-tag {
+  font-family: var(--kk-font-mono);
+  font-size: 11.5px;
+  line-height: 22px;
+  color: var(--kk-ballpoint);
+  text-decoration: none;
+  direction: ltr;
+}
+.kk-tag::before { content: "#"; color: var(--kk-margin); }
+.kk-tag:hover  { color: var(--kk-margin-ink); border-bottom: 1px solid var(--kk-margin-ink); }
+
+/* Links sit in ballpoint, underlined at 35% so the rule reads as ink. */
+.kk-link {
+  color: var(--kk-ballpoint);
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--kk-ballpoint) 35%, transparent);
+}
+
+/* The last line of an entry: what to remember in a month. */
+.kk-review {
+  border-top: var(--kk-rule-width) solid var(--kk-rule-strong);
+  padding-top: var(--kk-space-3);
+  color: var(--kk-check);
+  font-size: var(--kk-small);
+  line-height: var(--kk-small-leading);
+}
+
+/* Buttons: ink on paper, or paper on ink. Square-ish, no shadow. */
+.kk-btn {
+  font-family: var(--kk-font-ar);
+  font-size: var(--kk-small);
+  line-height: 20px;
+  padding: 10px var(--kk-space-4);
+  border-radius: var(--kk-radius-sm);
+  border: 1.5px solid var(--kk-ink);
+  background: transparent;
+  color: var(--kk-ink);
+  cursor: pointer;
+}
+.kk-btn--primary { background: var(--kk-ink); color: var(--kk-paper); }
+.kk-btn:hover    { border-color: var(--kk-margin-ink); color: var(--kk-margin-ink); }
+.kk-btn--primary:hover { background: var(--kk-margin-ink); border-color: var(--kk-margin-ink); color: var(--kk-paper); }
+
+.kk-btn:focus-visible,
+.kk-tag:focus-visible,
+.kk-link:focus-visible {
+  outline: 2px solid var(--kk-margin);
+  outline-offset: 3px;
+}
+
+/* ============================================================================
+   Tailwind v4 — theme mapping.
+   Tokens above stay the source of truth; @theme inline exposes them as
+   utilities: bg-paper, text-ink, border-rule, font-ar, leading-rule, p-gutter...
+   ========================================================================= */
+@theme inline {
+  /* colour */
+  --color-paper: var(--kk-paper);
+  --color-paper-sunk: var(--kk-paper-sunk);
+  --color-rule: var(--kk-rule);
+  --color-rule-strong: var(--kk-rule-strong);
+  --color-ink: var(--kk-ink);
+  --color-ink-soft: var(--kk-ink-soft);
+  --color-margin: var(--kk-margin);
+  --color-margin-ink: var(--kk-margin-ink);
+  --color-ballpoint: var(--kk-ballpoint);
+  --color-check: var(--kk-check);
+
+  /* type */
+  --font-ar: var(--kk-font-ar);
+  --font-latin: var(--kk-font-latin);
+  --font-mono: var(--kk-font-mono);
+
+  --text-display: var(--kk-display);
+  --text-display--line-height: var(--kk-display-leading);
+  --text-h1: var(--kk-h1);
+  --text-h1--line-height: var(--kk-h1-leading);
+  --text-h2: var(--kk-h2);
+  --text-h2--line-height: var(--kk-h2-leading);
+  --text-h3: var(--kk-h3);
+  --text-h3--line-height: var(--kk-h3-leading);
+  --text-body: var(--kk-body);
+  --text-body--line-height: var(--kk-body-leading);
+  --text-small: var(--kk-small);
+  --text-small--line-height: var(--kk-small-leading);
+  --text-meta: var(--kk-meta);
+  --text-meta--line-height: var(--kk-meta-leading);
+  --text-meta--letter-spacing: var(--kk-meta-tracking);
+
+  /* spacing — base 4px */
+  --spacing-1: var(--kk-space-1);
+  --spacing-2: var(--kk-space-2);
+  --spacing-3: var(--kk-space-3);
+  --spacing-4: var(--kk-space-4);
+  --spacing-5: var(--kk-space-5);
+  --spacing-6: var(--kk-space-6);
+  --spacing-8: var(--kk-space-8);
+  --spacing-10: var(--kk-space-10);
+  --spacing-12: var(--kk-space-12);
+  --spacing-16: var(--kk-space-16);
+  --spacing-20: var(--kk-space-20);
+  --spacing-24: var(--kk-space-24);
+
+  /* geometry */
+  --spacing-gutter: var(--kk-gutter);
+  --spacing-rule: var(--kk-rule-width);
+  --spacing-margin-rule: var(--kk-margin-rule-width);
+  --container-measure: var(--kk-measure);
+
+  /* radii */
+  --radius-none: var(--kk-radius-none);
+  --radius-sm: var(--kk-radius-sm);
+  --radius-md: var(--kk-radius-md);
+}

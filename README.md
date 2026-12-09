@@ -1,0 +1,149 @@
+# كشكول — Kashkoul
+
+دفتر تعلّم مفتوح: كل مدخلة بنفس الشكل، والموقع بيقرا بس.
+
+Next.js (App Router) + TypeScript + Tailwind CSS + Supabase (Postgres).
+
+---
+
+## اللي بيتحصل بالترتيب
+
+### 1. مشروع Supabase
+
+اعمل مشروع جديد على [supabase.com](https://supabase.com). استنى لحد ما الداتا بيز تخلص تجهيز.
+
+### 2. الجداول
+
+افتح **SQL Editor** في Supabase، والصق الملف ده كله وشغّله:
+
+```
+supabase/migrations/0001_init.sql
+```
+
+ده بيعمل: جدول `entries`، الفهارس، الـ triggers، وتشغيل RLS بحيث العام يقدر يقرا
+المدخلات المنشورة بس، ومفيش أي كتابة من غير `service_role`.
+
+بعد كده، لو عايز الثلاث مدخلات التجريبية، شغّل الملف التاني في نفس الـ SQL Editor:
+
+```
+supabase/seed.sql
+```
+
+الملف ده بيتولّد من `content/seed-entries.json` بأمر `npm run seed:sql`، وتقدر تحذف
+المدخلات التلاتة في أي وقت.
+
+### 3. متغيرات البيئة
+
+انسخ `.env.example` لـ `.env.local` وحط القيمتين:
+
+| المتغير | من فين في Supabase |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Project Settings → Data API → Project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Project Settings → API Keys → anon / public |
+
+الـ anon key مفتاح عام، طبيعي يتبعت للمتصفح: الـ RLS هي اللي بتمنعه من أي حاجة غير
+قراءة المدخلات المنشورة.
+
+**مفيش `service_role` في الموقع خالص.** المفتاح ده بيتخطى الـ RLS، فمكانه برّه
+التطبيق (في اللحظة اللي بتضيف فيها مدخلة)، وعمره ما يتحط في متغير `NEXT_PUBLIC_*`
+ولا في كود بيوصل للمتصفح.
+
+### 4. تشغيل محلي
+
+```bash
+npm install
+npm run dev
+```
+
+من غير متغيرات بيئة، الموقع بيرندر المدخلات اللي في `content/seed-entries.json`،
+فبتشوف الشكل الحقيقي قبل ما توصل Supabase.
+
+### 5. النشر
+
+ارفع الريبو على Vercel، وضيف نفس المتغيرين في Project → Settings → Environment
+Variables. مفيش خطوة تانية.
+
+---
+
+## المدخلات بتتضاف من برّه الموقع
+
+مفيش صفحة admin، ومفيش باسورد في الموقع. الموقع بيقرا بس.
+
+المدخلة بتتكتب في Supabase مباشرة بالـ `service_role` key من برّه التطبيق، وبعدها
+بتظهر على الموقع في أول تحميل للصفحة، من غير deploy: القراءة في `lib/supabase.ts`
+بتشتغل بـ `cache: "no-store"` وكل الصفحات اللي فيها داتا `force-dynamic`.
+
+مثال إضافة مدخلة بالـ REST API:
+
+```bash
+export SUPABASE_SERVICE_ROLE_KEY=...   # Project Settings → API Keys → service_role
+
+curl -X POST "https://<project-ref>.supabase.co/rest/v1/entries" \
+  -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
+  -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
+  -H "Content-Type: application/json" \
+  -H "Prefer: return=representation" \
+  -d '{
+    "slug": "node-streams",
+    "title": "الـ Streams في Node",
+    "source_url": "https://nodejs.org/api/stream.html",
+    "source_type": "article",
+    "summary": "الملخص هنا.",
+    "points": ["نقطة واحدة لكل فكرة."],
+    "terms": [{"term": "Buffer", "meaning": "الشرح في سطرين."}],
+    "code": null,
+    "tags": ["node", "backend"],
+    "takeaway": "السطر اللي عايز أفتكره بعد شهر.",
+    "status": "published"
+  }'
+```
+
+`published_at` مش محتاج تبعته: الـ trigger بيحطه وقت النشر لو سيبته فاضي.
+`slug` لازم يكون فريد — لو مكرر، الـ request هيرجع خطأ 409.
+
+---
+
+## الشكل
+
+الملف `styles/kashkoul-tokens.css` هو المصدر الوحيد للألوان والخطوط والمسافات
+والـ grid: متغيرات CSS + الـ `@theme` mapping بتاع Tailwind v4. غيّر فيه وكل حاجة
+بتتغير معاه.
+
+- الورق `#FAF6EC`، الحبر `#14110F`، الهامش `#C8452D`، القلم الجاف `#274B7A`، المسطرة `#E4DCCB`.
+- الخطوط: IBM Plex Sans Arabic للعربي، IBM Plex Sans للاتيني، JetBrains Mono للتواريخ
+  والوسوم والكود.
+- المسطرة والهامش جزء من الـ layout مش ديكور: الهامش عمود في grid، والمسطرة هي
+  الـ line-height نفسه (28px).
+- تحت 640px عمود الهامش بيتلاشى، والتاريخ والوسوم بيطلعوا فوق العنوان.
+
+اللوجو في `components/Wordmark.tsx` لوحده، عشان يتغيّر من غير ما تلمس أي حاجة تانية.
+
+---
+
+## الملفات
+
+```
+app/
+  layout.tsx              الخطوط، الـ RTL، الهيدر والفوتر
+  page.tsx                /            أحدث المدخلات
+  n/[slug]/page.tsx       /n/slug      مدخلة كاملة
+  t/[tag]/page.tsx        /t/tag       مدخلات وسم واحد
+  about/page.tsx          /about       عن الدفتر
+  not-found.tsx
+components/               Wordmark, SiteHeader, SiteFooter, NoteRow, TagRow
+lib/
+  entries.ts              كل قراءات الداتا (ومسار الـ seed المحلي)
+  supabase.ts             عميل قراءة بس، no-store
+  format.ts               التواريخ والـ host
+  types.ts                شكل الصف وشكل اللي بيتعرض
+content/seed-entries.json المدخلات التجريبية — مصدر واحد للـ seed والموقع
+scripts/build-seed-sql.mjs  بيولّد supabase/seed.sql من الـ JSON
+styles/kashkoul-tokens.css  كل الـ tokens
+supabase/migrations/0001_init.sql
+supabase/seed.sql
+```
+
+## ملاحظة
+
+الفقرة الشخصية في `/about` مكتوبة بصيغة أولى ومحتاجة تتقرا وتتعدّل بكلامك قبل ما
+الموقع يبقى عام: `app/about/page.tsx`.

@@ -1,0 +1,95 @@
+[
+  {
+    "id": "7f3a1c2e-9b4d-4a1e-8f2c-1d5e6a7b8c90",
+    "slug": "event-loop",
+    "title": "الـ Event Loop: ليه setTimeout(fn, 0) مش أسرع من Promise",
+    "source_url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Execution_model",
+    "source_type": "article",
+    "summary": "JavaScript بتشتغل على thread واحد، فالكود بيتنفذ واحد ورا التاني ومفيش حاجة بتقاطعه. اللي بيخلي الترتيب يبان غريب إن فيه طابورين انتظار مش واحد: طابور للـ microtasks (الـ promises) وطابور للـ macrotasks (setTimeout والأحداث). الـ event loop بيفضّي الأول بالكامل قبل ما ياخد حاجة من التاني.",
+    "points": [
+      "الكود المتزامن بيتنفذ على الـ call stack، والـ stack مش بيتقاطع في النص.",
+      "setTimeout(fn, 0) معناها «حط fn في الطابور»، مش «نفّذها دلوقتي».",
+      "كل promise callback بيتحط في طابور الـ microtasks، والطابور ده بيتفضّى قبل أي setTimeout.",
+      "لو الـ microtasks بتولّد microtasks جديدة، الـ macrotasks ممكن تتأخر أكتر من المتوقع."
+    ],
+    "terms": [
+      {
+        "term": "Call stack",
+        "meaning": "المكان اللي الدوال بتتنفذ فيه. كل دالة بتنادي دالة تانية بتتحط فوقها، وأول ما تخلص بتتشال."
+      },
+      {
+        "term": "Microtask",
+        "meaning": "شغل صغير بيتنفذ بعد المهمة الحالية وقبل أي مهمة تانية في الطابور. الـ promise callbacks من هنا."
+      }
+    ],
+    "code": "console.log(\"1\");\n\nsetTimeout(() => console.log(\"2\"), 0);\n\nPromise.resolve().then(() => console.log(\"3\"));\n\nconsole.log(\"4\");\n\n// 1, 4, 3, 2 — the promise lands before the timer",
+    "tags": ["javascript", "async"],
+    "takeaway": "لو الترتيب طلع غريب، ابص على طابور الـ microtasks قبل ما تشك في الكود نفسه.",
+    "status": "published",
+    "published_at": "2026-12-07T10:20:00+02:00",
+    "created_at": "2026-12-07T10:20:00+02:00",
+    "updated_at": "2026-12-07T10:20:00+02:00"
+  },
+  {
+    "id": "2b8e4d1f-6c3a-4f9b-9d2e-3a4b5c6d7e8f",
+    "slug": "server-components",
+    "title": "Server Components: الكومبوننت بيتبعت للمتصفح ولا لأ؟",
+    "source_url": "https://nextjs.org/docs/app/getting-started/server-and-client-components",
+    "source_type": "article",
+    "summary": "في App Router الكومبوننت بيبقى Server Component افتراضياً، وده معناه إنه بيتنفذ على السيرفر والـ JavaScript بتاعه مش بيوصل للمتصفح أصلاً. 'use client' مش معناها إن الكومبوننت بيتعمل له render في المتصفح بس؛ معناها إنه محتاج يتبعت كـ JS ويتعمل له hydration. القاعدة العملية: السيرفر هو الافتراضي، والـ client استثناء بتكتبه لما تحتاجه.",
+    "points": [
+      "أي useState أو onClick أو useEffect محتاج كومبوننت client.",
+      "كومبوننت client مش بيقدر يستورد كومبوننت سيرفر، لكن السيرفر بيقدر يبعتله كومبوننت سيرفر كـ children.",
+      "جلب الداتا يفضل في السيرفر، والـ client يستقبل props جاهزة بدل ما يعمل fetch بنفسه.",
+      "الحدود بتتحدد بـ 'use client' في أول الملف، ومش بتنزل على الكومبوننتس اللي جاية كـ children من بره."
+    ],
+    "terms": [
+      {
+        "term": "Hydration",
+        "meaning": "إن المتصفح ياخد الـ HTML الجاهز ويربطه بالـ JavaScript بتاعه عشان الصفحة تبقى تفاعلية."
+      },
+      {
+        "term": "Client boundary",
+        "meaning": "المكان اللي بيبدأ منه الكود اللي بيتبعت للمتصفح. كل حاجة جواه بتبقى client إلا اللي بيتعمل له تمرير من السيرفر."
+      }
+    ],
+    "code": "// app/notes/page.tsx — runs on the server\nimport { getNotes } from \"@/lib/notes\";\nimport { NotesList } from \"./notes-list\";\n\nexport default async function Page() {\n  const notes = await getNotes();   // no JS shipped for this\n  return <NotesList notes={notes} />; // NotesList may be a client component\n}",
+    "tags": ["nextjs", "react"],
+    "takeaway": "لو الكومبوننت مش محتاج حالة ولا تفاعل، سيبه سيرفر. 'use client' استثناء، مش بداية.",
+    "status": "published",
+    "published_at": "2026-12-03T21:05:00+02:00",
+    "created_at": "2026-12-03T21:05:00+02:00",
+    "updated_at": "2026-12-03T21:05:00+02:00"
+  },
+  {
+    "id": "5c1d9e2a-4f7b-4c3d-8e1f-2a3b4c5d6e7f",
+    "slug": "postgres-index",
+    "title": "Postgres Index: مش كل index بيتستخدم",
+    "source_url": null,
+    "source_type": "other",
+    "summary": "الـ index مش بيخلي الاستعلام أسرع لوحده. الـ planner بيقارن تكلفة إنه يقرا الـ index مع تكلفة إنه يقرا الجدول كله، وبيختار الأرخص، وعلى جدول صغير الجدول كله أرخص فبيسيب الـ index. وفيه حالة تانية بتلخبط الناس: index على عمود، واستعلام بيفلتر عليه بعد دالة، فالـ index العادي مش بيتستخدم خالص.",
+    "points": [
+      "الـ B-tree index مفيد للـ equality والـ range والترتيب، مش للبحث النصي جوه النص.",
+      "index على created_at مش هيساعد استعلام بيفلتر على date_trunc('day', created_at).",
+      "كل index بيبطّئ الـ insert والـ update، لأنه بيتكتب مع كل صف جديد.",
+      "EXPLAIN ANALYZE هو اللي بيقولك الـ index اشتغل ولا لأ، مش الإحساس إن الصفحة بقت أسرع."
+    ],
+    "terms": [
+      {
+        "term": "Query planner",
+        "meaning": "الجزء اللي بيحوّل الـ SQL لخطة تنفيذ، وبيختار بين index scan وseq scan حسب التكلفة المتوقعة."
+      },
+      {
+        "term": "Seq scan",
+        "meaning": "إن الداتا بيز تقرا الجدول صف ورا صف. على جدول صغير دي أسرع من الـ index فعلاً."
+      }
+    ],
+    "code": "-- what the planner actually did\nexplain analyze\nselect id, title\nfrom entries\nwhere published_at > now() - interval '30 days'\norder by published_at desc;",
+    "tags": ["postgres", "performance"],
+    "takeaway": "قبل ما تضيف index، شوف الخطة على بيانات حقيقية. على جدول صغير الـ index غالباً مش هيتستخدم.",
+    "status": "published",
+    "published_at": "2026-11-26T18:40:00+02:00",
+    "created_at": "2026-11-26T18:40:00+02:00",
+    "updated_at": "2026-11-26T18:40:00+02:00"
+  }
+]
