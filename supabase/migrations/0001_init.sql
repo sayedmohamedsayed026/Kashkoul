@@ -10,6 +10,7 @@
 --   2. indexes for the two queries the site actually runs
 --   3. triggers that keep updated_at current and stamp published_at
 --   4. row level security: the public may read published rows, nothing else
+--   5. grants: the public key reads published rows, service_role does the writing
 -- ============================================================================
 
 -- 1. the table --------------------------------------------------------------
@@ -112,3 +113,10 @@ create policy "published entries are readable"
 
 revoke all on public.entries from anon, authenticated;
 grant select on public.entries to anon, authenticated;
+
+-- The service_role key is the only thing that writes entries, and on this
+-- project the default privileges did not cover service_role, so it had no
+-- privileges at all (42501 on select and on insert). Grant them here:
+-- service_role bypasses RLS, so it needs grants and no policy.
+grant usage on schema public to service_role;
+grant select, insert, update, delete on public.entries to service_role;
