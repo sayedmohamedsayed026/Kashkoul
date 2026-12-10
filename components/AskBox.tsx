@@ -117,10 +117,7 @@ export function AskBox({ modelReady }: { modelReady: boolean }) {
 
           {result?.kind === "passages" ? (
             <>
-              <p className="ask__note">
-                مفيش نموذج متظبط على السيرفر دلوقتي، فمش هقدر أصيغ إجابة. دي
-                المدخلات اللي عندي عن الموضوع:
-              </p>
+              <p className="ask__note">لقيت المدخلات دي عن الموضوع:</p>
               <Sources items={result.sources} label="مدخلات قريبة" />
             </>
           ) : null}

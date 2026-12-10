@@ -1,6 +1,6 @@
 import { listPublished } from "@/lib/entries";
 import { complete, hasModel, type Message } from "@/lib/ask/model";
-import { asPromptContext, MIN_SCORE, retrieve, type Hit } from "@/lib/ask/retrieve";
+import { asPromptContext, MIN_COVERAGE, MIN_SCORE, retrieve, type Hit } from "@/lib/ask/retrieve";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -42,10 +42,10 @@ function sources(hits: Hit[], used: number[]) {
   return picked.map((hit) => ({ slug: hit.entry.slug, title: hit.entry.title }));
 }
 
-/** Only entries with real signal, so a stray word match is not offered as "close". */
+/** Only entries that share enough of the question to be worth calling "close". */
 function nearest(hits: Hit[]) {
   return hits
-    .filter((hit) => hit.score >= MIN_SCORE)
+    .filter((hit) => hit.coverage >= MIN_COVERAGE)
     .slice(0, 2)
     .map((hit) => ({ slug: hit.entry.slug, title: hit.entry.title }));
 }
