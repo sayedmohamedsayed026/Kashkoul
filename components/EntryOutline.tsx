@@ -85,8 +85,12 @@ export function EntryOutline({ outline }: { outline: Outline }) {
       document.querySelectorAll<HTMLDetailsElement>("details.lesson").forEach((chapter) => {
         if (!chapter.contains(target)) chapter.open = false;
       });
+      // Opening a chapter changes the page height, so the jump is repeated once
+      // the new layout exists. Without this a deep link can land past the end.
+      const jump = () => target.scrollIntoView({ block: "start", behavior: smooth ? "smooth" : "auto" });
       window.requestAnimationFrame(() => {
-        target.scrollIntoView({ block: "start", behavior: smooth ? "smooth" : "auto" });
+        window.requestAnimationFrame(jump);
+        window.setTimeout(jump, 120);
       });
     };
 
