@@ -1,9 +1,11 @@
 import { listPublished } from "@/lib/entries";
-import { complete, hasModel, type Message } from "@/lib/ask/model";
+import { complete, hasModel, ModelBusyError, type Message } from "@/lib/ask/model";
 import { asPromptContext, MIN_COVERAGE, MIN_SCORE, retrieve, type Hit } from "@/lib/ask/retrieve";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+/** A retried completion plus the retrieval has to fit in one function call. */
+export const maxDuration = 30;
 
 const NOT_IN_NOTES = "NOT_IN_NOTES";
 
@@ -153,9 +155,16 @@ export async function POST(request: Request): Promise<Response> {
       const saved = await saveDraft(draft);
       return Response.json({ kind: "draft", draft, saved });
     } catch (error) {
+      console.error("ask draft failed", error);
       return Response.json(
-        { kind: "error", message: `النموذج مردّش: ${String(error)}` },
-        { status: 502 },
+        {
+          kind: "error",
+          message:
+            error instanceof ModelBusyError
+              ? "النموذج مشغول دلوقتي، جرّب تاني بعد دقيقة."
+              : "حصلت مشكلة وأنا بكتب المسودة، جرّب تاني.",
+        },
+        { status: 503 },
       );
     }
   }
@@ -195,9 +204,12 @@ export async function POST(request: Request): Promise<Response> {
       sources: sources(hits, used),
     });
   } catch (error) {
-    return Response.json(
-      { kind: "error", message: `النموذج مردّش: ${String(error)}` },
-      { status: 502 },
-    );
+    console.error("ask answer failed", error);
+    // Never leave the visitor with nothing: the matching entries are still useful.
+    return Response.json({
+      kind: "passages",
+      sources: sources(hits, []),
+      busy: error instanceof ModelBusyError,
+    });
   }
 }

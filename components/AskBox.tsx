@@ -17,7 +17,7 @@ type Draft = {
 type Result =
   | { kind: "answer"; answer: string; sources: Source[] }
   | { kind: "not-in-notes"; nearest: Source[] }
-  | { kind: "passages"; sources: Source[] }
+  | { kind: "passages"; sources: Source[]; busy?: boolean }
   | { kind: "draft"; draft: Draft; saved: boolean }
   | { kind: "error"; message: string };
 
@@ -117,7 +117,11 @@ export function AskBox({ modelReady }: { modelReady: boolean }) {
 
           {result?.kind === "passages" ? (
             <>
-              <p className="ask__note">لقيت المدخلات دي عن الموضوع:</p>
+              <p className="ask__note">
+                {result.busy
+                  ? "النموذج مشغول دلوقتي، فدي المدخلات اللي تخص سؤالك:"
+                  : "لقيت المدخلات دي عن الموضوع:"}
+              </p>
               <Sources items={result.sources} label="مدخلات قريبة" />
             </>
           ) : null}
