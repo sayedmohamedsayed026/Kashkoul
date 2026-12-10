@@ -110,67 +110,91 @@ export default async function EntryPage({ params }: Props) {
               {outline.lessons.map((lesson, index) => {
                 const next = outline.lessons[index + 1];
                 return (
-                  <section className="lesson" id={lesson.slug} data-node key={lesson.slug}>
-                    <header className="lesson__head">
-                      <span className="lesson__num">الدرس {index + 1}</span>
-                      <h2 className="lesson__title">{lesson.title}</h2>
-                    </header>
+                  <details className="lesson" id={lesson.slug} data-node key={lesson.slug} open={index === 0}>
+                    <summary className="lesson__summary">
+                      <span className="lesson__num">الفصل {index + 1}</span>
+                      <span className="lesson__title">{lesson.title}</span>
+                      <span className="lesson__meta">{lesson.topics.length} مواضيع</span>
+                    </summary>
 
-                    <EntryProse text={lesson.body} />
-                    {lesson.points.length > 0 ? (
-                      <ul className="points">
-                        {lesson.points.map((point, pointIndex) => (
-                          <li key={`l${index}-${pointIndex}`}>{point}</li>
-                        ))}
-                      </ul>
-                    ) : null}
-                    {lesson.code ? <pre className="kk-code">{lesson.code}</pre> : null}
+                    <div className="lesson__body">
+                      {lesson.topics.length > 0 ? (
+                        <nav className="lesson__toc" aria-label="مواضيع الفصل">
+                          {lesson.topics.map((topic, topicIndex) => (
+                            <a key={topic.slug} href={`#${encodeURIComponent(topic.slug)}`}>
+                              <span className="lesson__toc-num">
+                                {index + 1}.{topicIndex + 1}
+                              </span>
+                              {topic.title}
+                            </a>
+                          ))}
+                        </nav>
+                      ) : null}
 
-                    {lesson.topics.map((topic, topicIndex) => (
-                      <section className="topic" id={topic.slug} data-node key={topic.slug}>
-                        <h3 className="topic__title">
-                          <span className="topic__num">
-                            {index + 1}.{topicIndex + 1}
-                          </span>
-                          {topic.title}
-                        </h3>
-
-                        <EntryProse text={topic.body} />
-                        {topic.points.length > 0 ? (
+                      <div className="prose">
+                        <EntryProse text={lesson.body} />
+                        {lesson.points.length > 0 ? (
                           <ul className="points">
-                            {topic.points.map((point, pointIndex) => (
-                              <li key={`t${index}-${topicIndex}-${pointIndex}`}>{point}</li>
+                            {lesson.points.map((point, pointIndex) => (
+                              <li key={`l${index}-${pointIndex}`}>{point}</li>
                             ))}
                           </ul>
                         ) : null}
-                        {topic.code ? <pre className="kk-code">{topic.code}</pre> : null}
+                        {lesson.code ? <pre className="kk-code">{lesson.code}</pre> : null}
+                      </div>
 
-                        {topic.subtopics.map((sub) => (
-                          <section className="subtopic" id={sub.slug} data-node key={sub.slug}>
-                            <h4 className="subtopic__title">{sub.title}</h4>
-                            <EntryProse text={sub.body} />
-                            {sub.points.length > 0 ? (
+                      {lesson.topics.map((topic, topicIndex) => (
+                        <section className="topic" id={topic.slug} data-node key={topic.slug}>
+                          <h3 className="topic__title">
+                            <span className="topic__num">
+                              {index + 1}.{topicIndex + 1}
+                            </span>
+                            {topic.title}
+                          </h3>
+
+                          <div className="prose">
+                            <EntryProse text={topic.body} />
+                            {topic.points.length > 0 ? (
                               <ul className="points">
-                                {sub.points.map((point, pointIndex) => (
-                                  <li key={`s${sub.slug}-${pointIndex}`}>{point}</li>
+                                {topic.points.map((point, pointIndex) => (
+                                  <li key={`t${index}-${topicIndex}-${pointIndex}`}>{point}</li>
                                 ))}
                               </ul>
                             ) : null}
-                            {sub.code ? <pre className="kk-code">{sub.code}</pre> : null}
-                          </section>
-                        ))}
-                      </section>
-                    ))}
+                            {topic.code ? <pre className="kk-code">{topic.code}</pre> : null}
+                          </div>
 
-                    {next ? (
-                      <p className="lesson__next">
-                        الدرس اللي بعده:{" "}
-                        <a className="kk-link" href={`#${encodeURIComponent(next.slug)}`}>
-                          {next.title}
-                        </a>
-                      </p>
-                    ) : null}
-                  </section>
+                          {topic.subtopics.map((sub) => (
+                            <section className="subtopic" id={sub.slug} data-node key={sub.slug}>
+                              <h4 className="subtopic__title">{sub.title}</h4>
+                              <div className="prose">
+                                <EntryProse text={sub.body} />
+                                {sub.points.length > 0 ? (
+                                  <ul className="points">
+                                    {sub.points.map((point, pointIndex) => (
+                                      <li key={`s${sub.slug}-${pointIndex}`}>{point}</li>
+                                    ))}
+                                  </ul>
+                                ) : null}
+                                {sub.code ? <pre className="kk-code">{sub.code}</pre> : null}
+                              </div>
+                            </section>
+                          ))}
+                        </section>
+                      ))}
+
+                      <footer className="lesson__end">
+                        <span className="lesson__end-label">نهاية الفصل {index + 1}</span>
+                        {next ? (
+                          <a className="lesson__next" href={`#${encodeURIComponent(next.slug)}`}>
+                            اللي بعده: {next.title}
+                          </a>
+                        ) : (
+                          <span className="lesson__end-label">آخر فصل</span>
+                        )}
+                      </footer>
+                    </div>
+                  </details>
                 );
               })}
             </div>

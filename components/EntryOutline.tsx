@@ -5,12 +5,13 @@ import { useEffect, useMemo, useState } from "react";
 import type { Outline } from "@/lib/entry-tree";
 
 /**
- * Two things a student needs on a long note: the whole plan up front, and a
- * line that says where they are right now.
+ * The navigator for an entry that is divided into chapters.
  *
- * The bar follows the section you are reading (the sections themselves are
- * rendered on the server and carry `data-node`), and the plan marks the lesson
- * you are inside, not just the exact heading.
+ * Three jobs:
+ *   1. show the whole plan, with the chapter you are in marked;
+ *   2. carry you to a part and open it, because the chapters are collapsed and
+ *      a link into a closed chapter would otherwise land on nothing;
+ *   3. keep one chapter open at a time, so the page never becomes a wall.
  */
 export function EntryOutline({ outline }: { outline: Outline }) {
   const index = useMemo(() => {
@@ -37,6 +38,7 @@ export function EntryOutline({ outline }: { outline: Outline }) {
 
   const [activeSlug, setActiveSlug] = useState<string>(outline.lessons[0]?.slug ?? "");
 
+  // Where you are: the topmost part currently on screen.
   useEffect(() => {
     const sections = Array.from(document.querySelectorAll<HTMLElement>("[data-node]"));
     if (sections.length === 0) return;
@@ -58,17 +60,62 @@ export function EntryOutline({ outline }: { outline: Outline }) {
         }
         if (best) setActiveSlug(best);
       },
-      { rootMargin: "-80px 0px -60% 0px", threshold: 0 },
+      { rootMargin: "-72px 0px -55% 0px", threshold: 0 },
     );
 
     sections.forEach((section) => observer.observe(section));
     return () => observer.disconnect();
   }, []);
 
+  // A link into a closed chapter has to open it first, then go there. This also
+  // makes every plan link a "open and show me" link rather than a dead jump.
   useEffect(() => {
-    const fromHash = decodeURIComponent(window.location.hash.replace(/^#/, ""));
-    if (fromHash && index.lessonOf.has(fromHash)) setActiveSlug(fromHash);
-  }, [index]);
+    const reveal = (hash: string, smooth: boolean) => {
+      const id = decodeURIComponent(hash.replace(/^#/, ""));
+      if (!id) return;
+      const target = document.getElementById(id);
+      if (!target) return;
+
+      let node: HTMLElement | null = target;
+      while (node) {
+        if (node instanceof HTMLDetailsElement && !node.open) node.open = true;
+        node = node.parentElement;
+      }
+      window.requestAnimationFrame(() => {
+        target.scrollIntoView({ block: "start", behavior: smooth ? "smooth" : "auto" });
+      });
+    };
+
+    if (window.location.hash) reveal(window.location.hash, false);
+
+    const onHash = () => reveal(window.location.hash, true);
+    window.addEventListener("hashchange", onHash);
+
+    const onClick = (event: MouseEvent) => {
+      const anchor = (event.target as HTMLElement | null)?.closest?.('a[href^="#"]');
+      const href = anchor?.getAttribute("href");
+      if (!href) return;
+      window.setTimeout(() => reveal(href, true), 0);
+    };
+    document.addEventListener("click", onClick);
+
+    // One chapter open at a time, wherever it was opened from.
+    const onToggle = (event: Event) => {
+      const opened = event.target;
+      if (!(opened instanceof HTMLDetailsElement) || !opened.open) return;
+      if (!opened.classList.contains("lesson")) return;
+      document.querySelectorAll<HTMLDetailsElement>("details.lesson").forEach((other) => {
+        if (other !== opened) other.open = false;
+      });
+    };
+    document.addEventListener("toggle", onToggle, true);
+
+    return () => {
+      window.removeEventListener("hashchange", onHash);
+      document.removeEventListener("click", onClick);
+      document.removeEventListener("toggle", onToggle, true);
+    };
+  }, []);
 
   const activeLesson = index.lessonOf.get(activeSlug) ?? outline.lessons[0]?.slug ?? "";
   const activeTitle = index.titleOf.get(activeSlug) ?? outline.lessons[0]?.title ?? "";
@@ -80,7 +127,7 @@ export function EntryOutline({ outline }: { outline: Outline }) {
         <p className="plan__head">
           <span className="kk-label">خطة الدرس</span>
           <span className="plan__count">
-            {outline.lessonCount} دروس · {outline.topicCount} موضوع
+            {outline.lessonCount} فصول · {outline.topicCount} موضوع
             {outline.subtopicCount > 0 ? ` · ${outline.subtopicCount} موضوع فرعي` : ""}
           </span>
         </p>
@@ -124,7 +171,7 @@ export function EntryOutline({ outline }: { outline: Outline }) {
         </a>
         <span className="youarehere__now">{activeTitle}</span>
         <span className="youarehere__count" data-short={`${activeNumber}/${outline.lessonCount}`}>
-          الدرس {activeNumber} من {outline.lessonCount}
+          الفصل {activeNumber} من {outline.lessonCount}
         </span>
       </div>
     </>
