@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { TagRow } from "@/components/TagRow";
 import { getEntry } from "@/lib/entries";
 import { hostOf, longDate, shortDate } from "@/lib/format";
+import { OG_SIZE } from "@/lib/site";
 import { SOURCE_LABELS } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -15,9 +16,38 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const entry = await getEntry(decodeURIComponent(slug));
   if (!entry) return { title: "مدخلة مش موجودة" };
+
+  const description =
+    entry.summary.length > 160
+      ? `${entry.summary.slice(0, 155).replace(/\s+\S*$/, "")}…`
+      : entry.summary;
+  const image = {
+    url: `/og/${encodeURIComponent(entry.slug)}`,
+    width: OG_SIZE.width,
+    height: OG_SIZE.height,
+    alt: entry.title,
+  };
+
   return {
     title: entry.title,
-    description: entry.summary.slice(0, 160),
+    description,
+    alternates: { canonical: `/n/${entry.slug}` },
+    openGraph: {
+      type: "article",
+      title: entry.title,
+      description,
+      url: `/n/${entry.slug}`,
+      siteName: "كشكول",
+      publishedTime: entry.publishedAt,
+      tags: entry.tags,
+      images: [image],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: entry.title,
+      description,
+      images: [image.url],
+    },
   };
 }
 

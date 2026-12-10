@@ -13,6 +13,7 @@ import "./globals.css";
 import { ServiceWorker } from "@/components/ServiceWorker";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
+import { OG_SIZE, SITE_URL } from "@/lib/site";
 import { DARK_PAPER, THEME_STORAGE_KEY } from "@/lib/theme-colors";
 
 export const metadata: Metadata = {
@@ -23,6 +24,8 @@ export const metadata: Metadata = {
   description:
     "دفتر تعلّم مفتوح: كل حاجة بتعلمها بتتكتب هنا بالشكل اللي أرجعله بعد شهر وأفتكرها بيه.",
   applicationName: "كشكول",
+  metadataBase: new URL(SITE_URL),
+  alternates: { canonical: "/" },
   icons: {
     icon: [
       { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
@@ -40,6 +43,22 @@ export const metadata: Metadata = {
     description: "دفتر تعلّم مفتوح، بيتحدّث كل ما أتعلّم حاجة جديدة.",
     type: "website",
     locale: "ar_EG",
+    url: "/",
+    siteName: "كشكول",
+    images: [
+      {
+        url: "/og/home",
+        width: OG_SIZE.width,
+        height: OG_SIZE.height,
+        alt: "كشكول — دفتر تعلّم",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "كشكول — دفتر تعلّم",
+    description: "دفتر تعلّم مفتوح، بيتحدّث كل ما أتعلّم حاجة جديدة.",
+    images: ["/og/home"],
   },
 };
 
