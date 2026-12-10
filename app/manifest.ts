@@ -10,6 +10,7 @@ export default function manifest(): MetadataRoute.Manifest {
       "دفتر تعلّم مفتوح: كل حاجة بتعلمها بتتكتب هنا بالشكل اللي أرجعله بعد شهر وأفتكرها بيه.",
     lang: "ar",
     dir: "rtl",
+    id: "/",
     start_url: "/",
     scope: "/",
     display: "standalone",

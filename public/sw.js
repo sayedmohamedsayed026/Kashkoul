@@ -1,23 +1,58 @@
 /* Kashkoul service worker.
-   Pages are network-first, so a new entry always wins when there is a
-   connection; the cache only answers when the network does not. Hashed build
-   assets and icons are cache-first because their names change when they do. */
+   Install precaches the home page, the entry pages linked from it and the shell,
+   so an offline open shows real notes instead of a dead end. Pages stay
+   network-first: a new entry appears as soon as there is a connection, and the
+   cache is only the answer when the network is not. Hashed build assets and
+   icons are cache-first because their names change when they do. */
 
-const VERSION = "kashkoul-v1";
+const VERSION = "kashkoul-v2";
 const SHELL = [
+  "/",
+  "/about",
   "/offline",
+  "/manifest.webmanifest",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
   "/icons/apple-touch-icon.png",
-  "/manifest.webmanifest",
 ];
+const MAX_ENTRIES = 40;
+
+async function put(cache, url) {
+  try {
+    const response = await fetch(url, { cache: "reload" });
+    if (response.ok) await cache.put(url, response);
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
+/* The worker is static, so the entry list comes from the home page itself. */
+async function precacheEntries(cache) {
+  try {
+    const response = await fetch("/", { cache: "reload" });
+    if (!response.ok) return 0;
+    const html = await response.clone().text();
+    await cache.put("/", response);
+
+    const hrefs = [...html.matchAll(/href="(\/n\/[^"#?]+)"/g)].map((match) => match[1]);
+    const unique = [...new Set(hrefs)].slice(0, MAX_ENTRIES);
+    const done = await Promise.all(unique.map((href) => put(cache, href)));
+    return done.filter(Boolean).length;
+  } catch {
+    return 0;
+  }
+}
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches
-      .open(VERSION)
-      .then((cache) => cache.addAll(SHELL))
-      .then(() => self.skipWaiting()),
+    (async () => {
+      const cache = await caches.open(VERSION);
+      // One URL failing must not fail the whole install.
+      await Promise.all(SHELL.map((url) => put(cache, url)));
+      await precacheEntries(cache);
+      await self.skipWaiting();
+    })(),
   );
 });
 
@@ -39,13 +74,22 @@ self.addEventListener("fetch", (event) => {
 
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request)
-        .then((response) => {
-          const copy = response.clone();
-          caches.open(VERSION).then((cache) => cache.put(request, copy));
+      (async () => {
+        try {
+          const response = await fetch(request);
+          // Never keep an error page as the offline copy of a page.
+          if (response.ok) {
+            const copy = response.clone();
+            const cache = await caches.open(VERSION);
+            await cache.put(request, copy);
+          }
           return response;
-        })
-        .catch(async () => (await caches.match(request)) || (await caches.match("/offline"))),
+        } catch {
+          const cached = await caches.match(request);
+          if (cached) return cached;
+          return (await caches.match("/offline")) || Response.error();
+        }
+      })(),
     );
     return;
   }
@@ -59,8 +103,10 @@ self.addEventListener("fetch", (event) => {
         (hit) =>
           hit ||
           fetch(request).then((response) => {
-            const copy = response.clone();
-            caches.open(VERSION).then((cache) => cache.put(request, copy));
+            if (response.ok) {
+              const copy = response.clone();
+              caches.open(VERSION).then((cache) => cache.put(request, copy));
+            }
             return response;
           }),
       ),

@@ -14,10 +14,10 @@ export default function OfflinePage() {
         </div>
         <h1 className="entry-title">مفيش اتصال بالنت.</h1>
         <p className="empty-note" style={{ marginBlockStart: "var(--kk-space-3)" }}>
-          الصفحة اللي كنت فيها محفوظة عندك، لكن الصفحة دي محتاجة نت. جرّب تاني أول
-          ما الاتصال يرجع، أو{" "}
+          المدخلات اللي فتحتها قبل كده مفتوحة من غير نت. الصفحة دي لسه مش محفوظة
+          عندك، فجرّب تاني أول ما الاتصال يرجع، أو{" "}
           <Link className="kk-link" href="/">
-            ارجع للمدخلات
+            افتح المدخلات المحفوظة
           </Link>
           .
         </p>
