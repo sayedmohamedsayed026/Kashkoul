@@ -79,9 +79,10 @@ export async function POST(request: Request): Promise<Response> {
       { status: 503 },
     );
   }
-  if (bearer(request) !== serviceKey) {
-    return Response.json({ error: "unauthorized" }, { status: 401 });
-  }
+  // A valid service key for this project, whichever of them the caller holds:
+  // only the service role can list auth users, so a successful call is proof.
+  const presented = bearer(request);
+  if (!presented) return Response.json({ error: "unauthorized" }, { status: 401 });
 
   let body: Body;
   try {
@@ -100,16 +101,14 @@ export async function POST(request: Request): Promise<Response> {
   const date = isDate(body.date) ? body.date : new Date().toISOString().slice(0, 10);
   const stack = Array.isArray(body.stack) ? body.stack.filter((item) => typeof item === "string") : [];
 
-  const admin = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` };
-
   // The tracker has exactly one owner; the service key writes for that account.
   const listed = await fetch(`${url}/auth/v1/admin/users?page=1&per_page=2`, {
-    headers: admin,
+    headers: { apikey: presented, Authorization: `Bearer ${presented}` },
     cache: "no-store",
   });
   if (!listed.ok) {
-    console.error("ingest: cannot list users", listed.status);
-    return Response.json({ error: "setup" }, { status: 502 });
+    console.error("ingest: caller is not a service key", listed.status);
+    return Response.json({ error: "unauthorized" }, { status: 401 });
   }
   const users = (await listed.json()) as { users?: { id?: string }[] };
   const owner = users.users?.[0]?.id;
