@@ -78,9 +78,13 @@ export function EntryOutline({ outline }: { outline: Outline }) {
 
       let node: HTMLElement | null = target;
       while (node) {
-        if (node instanceof HTMLDetailsElement && !node.open) node.open = true;
+        if (node instanceof HTMLDetailsElement) node.open = true;
         node = node.parentElement;
       }
+      // One chapter at a time, even before the browser's own toggle event runs.
+      document.querySelectorAll<HTMLDetailsElement>("details.lesson").forEach((chapter) => {
+        if (!chapter.contains(target)) chapter.open = false;
+      });
       window.requestAnimationFrame(() => {
         target.scrollIntoView({ block: "start", behavior: smooth ? "smooth" : "auto" });
       });

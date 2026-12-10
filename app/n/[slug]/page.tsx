@@ -110,7 +110,14 @@ export default async function EntryPage({ params }: Props) {
               {outline.lessons.map((lesson, index) => {
                 const next = outline.lessons[index + 1];
                 return (
-                  <details className="lesson" id={lesson.slug} data-node key={lesson.slug} open={index === 0}>
+                  <details
+                    className="lesson"
+                    id={lesson.slug}
+                    data-node
+                    key={lesson.slug}
+                    open={index === 0}
+                    {...{ name: "kk-chapter" }}
+                  >
                     <summary className="lesson__summary">
                       <span className="lesson__num">الفصل {index + 1}</span>
                       <span className="lesson__title">{lesson.title}</span>
