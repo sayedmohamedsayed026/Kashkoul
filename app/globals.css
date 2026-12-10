@@ -865,17 +865,20 @@ html[data-kk-theme="dark"] {
 /* ---------- chapters ---------- */
 .lessons {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--kk-space-5);
   margin-block-start: var(--kk-space-8);
 }
 .lesson {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
   scroll-margin-top: 72px;
   border-block-start: var(--kk-rule-width) solid var(--kk-rule-strong);
   padding-block-start: var(--kk-space-3);
 }
 .lesson__summary {
   display: grid;
-  grid-template-columns: auto 1fr auto auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   gap: var(--kk-space-3);
   align-items: baseline;
   cursor: pointer;
@@ -999,6 +1002,16 @@ html[data-kk-theme="dark"] {
   font-size: var(--kk-body);
   line-height: 1.85;
 }
+.prose .steps {
+  margin: 0 0 var(--kk-space-4);
+  padding: 0;
+  list-style: none;
+}
+.prose .steps li {
+  margin-block-end: var(--kk-space-2);
+  color: var(--kk-ink-soft);
+  line-height: 1.85;
+}
 .prose strong {
   color: var(--kk-ink);
   font-weight: 600;
@@ -1010,6 +1023,7 @@ html[data-kk-theme="dark"] {
   color: var(--kk-ink-soft);
 }
 .prose .kk-code {
+  overflow-wrap: normal;
   margin-block: var(--kk-space-4);
 }
 .kk-inline {
@@ -1071,13 +1085,12 @@ html[data-kk-theme="dark"] {
     font-size: var(--kk-meta);
   }
   .lesson__summary {
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
   }
   .lesson__meta {
     display: none;
   }
   .lesson[open] .lesson__title {
-    font-size: var(--kk-h2);
     line-height: 1.5;
   }
   .prose {

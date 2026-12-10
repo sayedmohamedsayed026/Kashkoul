@@ -11,6 +11,7 @@ import type { ReactNode } from "react";
 
 const INLINE = /(\*\*[^*]+\*\*|`[^`]+`)/g;
 const BULLET = /^[-•*]\s+/;
+const STEP = /^\d+[.)]\s+/;
 
 function inline(text: string, keyBase: string): ReactNode[] {
   const nodes: ReactNode[] = [];
@@ -64,6 +65,18 @@ export function EntryProse({ text }: { text: string }) {
                 </li>
               ))}
             </ul>
+          );
+        }
+
+        if (lines.length > 1 && lines.every((line) => STEP.test(line))) {
+          return (
+            <ol className="steps" role="list" key={`b${blockIndex}`}>
+              {lines.map((line, lineIndex) => (
+                <li key={`b${blockIndex}-${lineIndex}`}>
+                  {inline(line, `b${blockIndex}-${lineIndex}`)}
+                </li>
+              ))}
+            </ol>
           );
         }
 
