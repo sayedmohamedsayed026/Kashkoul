@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { assertServerEnv, envValue } from "./env";
 
 let client: SupabaseClient | null = null;
 
@@ -10,8 +11,11 @@ let client: SupabaseClient | null = null;
  * shows up on the next page load instead of waiting for a redeploy.
  */
 export function supabaseReader(): SupabaseClient | null {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  // A missing URL or key is a setup mistake, not an empty site: fail here with
+  // the fix in the message instead of rendering pages with no entries.
+  assertServerEnv();
+  const url = envValue("NEXT_PUBLIC_SUPABASE_URL");
+  const anonKey = envValue("NEXT_PUBLIC_SUPABASE_ANON_KEY");
   if (!url || !anonKey) return null;
 
   client ??= createClient(url, anonKey, {
@@ -24,7 +28,5 @@ export function supabaseReader(): SupabaseClient | null {
 }
 
 export function hasSupabase(): boolean {
-  return Boolean(
-    process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
-  );
+  return Boolean(envValue("NEXT_PUBLIC_SUPABASE_URL") && envValue("NEXT_PUBLIC_SUPABASE_ANON_KEY"));
 }

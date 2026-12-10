@@ -5,6 +5,9 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "predev": "node scripts/check-env.mjs",
+    "prebuild": "node scripts/check-env.mjs",
+    "check:env": "node scripts/check-env.mjs",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "seed:sql": "node scripts/build-seed-sql.mjs"
