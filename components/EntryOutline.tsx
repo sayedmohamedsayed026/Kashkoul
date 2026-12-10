@@ -123,7 +123,7 @@ export function EntryOutline({ outline }: { outline: Outline }) {
           الفهرس
         </a>
         <span className="youarehere__now">{activeTitle}</span>
-        <span className="youarehere__count">
+        <span className="youarehere__count" data-short={`${activeNumber}/${outline.lessonCount}`}>
           الدرس {activeNumber} من {outline.lessonCount}
         </span>
       </div>

@@ -930,3 +930,29 @@ html[data-kk-theme="dark"] {
   border-radius: var(--kk-radius-sm);
   padding: 1px 6px;
 }
+
+/* On a phone the plan header and the "where you are" line have to survive
+   Arabic at 420px without turning into a pile of wrapped words. */
+@media (max-width: 560px) {
+  .outline {
+    padding: var(--kk-space-4);
+  }
+  .outline__head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--kk-space-1);
+  }
+  .outline__count {
+    white-space: normal;
+  }
+  .outline__topics {
+    padding-inline-start: var(--kk-space-6);
+  }
+  .youarehere__count {
+    font-size: 0;
+  }
+  .youarehere__count::after {
+    content: attr(data-short);
+    font-size: var(--kk-meta);
+  }
+}
