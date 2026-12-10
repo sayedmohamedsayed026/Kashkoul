@@ -1,4 +1,12 @@
 import seedRows from "@/content/seed-entries.json";
+import {
+  buildOutline,
+  EMPTY_OUTLINE,
+  isMissingTable,
+  NODE_COLUMNS,
+  type NodeRow,
+  type Outline,
+} from "./entry-tree";
 import { supabaseReader } from "./supabase";
 import type { Entry, EntryRow, Term } from "./types";
 
@@ -96,4 +104,29 @@ export async function listTags(): Promise<{ tag: string; count: number }[]> {
   return [...counts.entries()]
     .map(([tag, count]) => ({ tag, count }))
     .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
+}
+
+/**
+ * The parts of one entry: lessons, their topics, their subtopics.
+ *
+ * Before 0003 has been run the table is not there, and that is not a reason to
+ * break every entry page: an entry with no parts is a normal entry, so a
+ * missing table reads as an empty outline.
+ */
+export async function getOutline(entryId: string): Promise<Outline> {
+  const supabase = supabaseReader();
+  if (!supabase) return EMPTY_OUTLINE;
+
+  const { data, error } = await supabase
+    .from("entry_nodes")
+    .select(NODE_COLUMNS)
+    .eq("entry_id", entryId)
+    .order("position", { ascending: true });
+
+  if (error) {
+    if (isMissingTable(error)) return EMPTY_OUTLINE;
+    throw new Error(`قراءة أجزاء المدخلة فشلت: ${error.message}`);
+  }
+
+  return buildOutline((data ?? []) as NodeRow[]);
 }
