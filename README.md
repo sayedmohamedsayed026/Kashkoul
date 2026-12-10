@@ -219,7 +219,7 @@ supabase/seed.sql
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | أيوه | المفتاح العام؛ RLS بيخليه يقرا المنشور بس |
 | `NEXT_PUBLIC_SITE_URL` | لا | أصل الموقع في اللينكات المطلقة. افتراضيًا `https://kashkouly.vercel.app` |
 | `GROQ_API_KEY` | لا | مفتاح Groq المجاني (console.groq.com). من غيره الخانة بترجع المدخلات القريبة بس |
-| `GROQ_MODEL` | لا | افتراضيًا `openai/gpt-oss-120b` وبعده `llama-3.3-70b-versatile` |
+| `GROQ_MODEL` | لا | لو عايز موديل معيّن. السلسلة الافتراضية `openai/gpt-oss-120b` وبعده `openai/gpt-oss-20b`، ولو الاتنين اتشالوا بياخد بديل من لستة الموديلات بتاعة الحساب نفسه |
 | `GROQ_BASE_URL` | لا | لتوجيه الطلبات لنموذج محلي وقت الاختبار |
 | `OPENAI_API_KEY` | لا | مسار نموذج تاني لو Groq مش متظبط. مش مجاني |
 | `OPENAI_MODEL` | لا | افتراضيًا `gpt-4o-mini` |

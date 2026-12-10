@@ -1,5 +1,5 @@
 import { listPublished } from "@/lib/entries";
-import { complete, hasModel, ModelBusyError, type Message } from "@/lib/ask/model";
+import { complete, hasModel, ModelBusyError, ModelError, type Message } from "@/lib/ask/model";
 import { asPromptContext, MIN_COVERAGE, MIN_SCORE, retrieve, type Hit } from "@/lib/ask/retrieve";
 
 export const runtime = "nodejs";
@@ -163,6 +163,7 @@ export async function POST(request: Request): Promise<Response> {
             error instanceof ModelBusyError
               ? "النموذج مشغول دلوقتي، جرّب تاني بعد دقيقة."
               : "حصلت مشكلة وأنا بكتب المسودة، جرّب تاني.",
+          detail: error instanceof ModelError ? error.attempts : [],
         },
         { status: 503 },
       );
@@ -204,12 +205,16 @@ export async function POST(request: Request): Promise<Response> {
       sources: sources(hits, used),
     });
   } catch (error) {
-    console.error("ask answer failed", error);
+    console.error(
+      "ask answer failed",
+      error instanceof ModelError ? JSON.stringify(error.attempts) : error,
+    );
     // Never leave the visitor with nothing: the matching entries are still useful.
     return Response.json({
       kind: "passages",
       sources: sources(hits, []),
       busy: error instanceof ModelBusyError,
+      detail: error instanceof ModelError ? error.attempts : [],
     });
   }
 }
