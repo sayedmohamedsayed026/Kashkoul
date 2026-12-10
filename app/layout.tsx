@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 
 import "@fontsource/cairo/400.css";
 import "@fontsource/cairo/600.css";
@@ -10,8 +10,10 @@ import "@fontsource/jetbrains-mono/400.css";
 import "@fontsource/jetbrains-mono/500.css";
 import "./globals.css";
 
+import { ServiceWorker } from "@/components/ServiceWorker";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
+import { DARK_PAPER, THEME_STORAGE_KEY } from "@/lib/theme-colors";
 
 export const metadata: Metadata = {
   title: {
@@ -20,6 +22,19 @@ export const metadata: Metadata = {
   },
   description:
     "دفتر تعلّم مفتوح: كل حاجة بتعلمها بتتكتب هنا بالشكل اللي أرجعله بعد شهر وأفتكرها بيه.",
+  applicationName: "كشكول",
+  icons: {
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
+  appleWebApp: {
+    capable: true,
+    title: "كشكول",
+    statusBarStyle: "default",
+  },
   openGraph: {
     title: "كشكول — دفتر تعلّم",
     description: "دفتر تعلّم مفتوح، بيتحدّث كل ما أتعلّم حاجة جديدة.",
@@ -28,14 +43,27 @@ export const metadata: Metadata = {
   },
 };
 
+export const viewport: Viewport = {
+  themeColor: DARK_PAPER,
+  width: "device-width",
+  initialScale: 1,
+};
+
+/* Runs before the first paint so a light-mode reader never sees a dark flash. */
+const themeScript = `(function(){try{var t=localStorage.getItem("${THEME_STORAGE_KEY}");if(t==="light"||t==="dark"){document.documentElement.setAttribute("data-kk-theme",t);}}catch(e){}})();`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     // data-kk-theme is the switch the tokens file reads; dark is what ships.
     <html lang="ar" dir="rtl" data-kk-theme="dark">
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body>
         <SiteHeader />
         <main>{children}</main>
         <SiteFooter />
+        <ServiceWorker />
       </body>
     </html>
   );

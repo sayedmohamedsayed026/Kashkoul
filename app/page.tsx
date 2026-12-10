@@ -1,10 +1,22 @@
+import { EntrySearch } from "@/components/EntrySearch";
 import { NoteRow } from "@/components/NoteRow";
 import { listPublished } from "@/lib/entries";
+import { countTags, filterEntries } from "@/lib/search";
 
 export const dynamic = "force-dynamic";
 
-export default async function HomePage() {
-  const entries = await listPublished();
+type Props = {
+  searchParams: Promise<{ q?: string; tag?: string }>;
+};
+
+export default async function HomePage({ searchParams }: Props) {
+  const params = await searchParams;
+  const q = (params.q ?? "").trim();
+  const tag = (params.tag ?? "").trim();
+
+  const all = await listPublished();
+  const results = filterEntries(all, { q, tag });
+  const filtering = Boolean(q || tag);
 
   return (
     <>
@@ -14,19 +26,34 @@ export default async function HomePage() {
           كل حاجة بتعلمها بتتحوّل لمدخلة واحدة بنفس الشكل: نقاط، مصطلحات، والكود
           لو فيه. مش أرشيف، ده اللي لسه فاكره.
         </p>
+        <EntrySearch q={q} tag={tag} tags={countTags(all)} />
       </section>
 
-      <section className="page" aria-labelledby="latest">
+      <section className="page" aria-labelledby="entries">
         <div className="section-head">
-          <h2 id="latest">أحدث المدخلات</h2>
-          <span className="section-count">{String(entries.length).padStart(2, "0")}</span>
+          <h2 id="entries">{filtering ? "النتايج" : "أحدث المدخلات"}</h2>
+          <span className="section-count">{String(results.length).padStart(2, "0")}</span>
         </div>
 
-        {entries.length === 0 ? (
-          <p className="empty-note">لسه مفيش مدخلات منشورة.</p>
+        {results.length === 0 ? (
+          <p className="empty-note">
+            {filtering ? (
+              <>
+                مفيش مدخلات تطابق {q ? `«${q}»` : ""}
+                {q && tag ? " في " : ""}
+                {tag ? `#${tag}` : ""}.{" "}
+                <a className="kk-link" href="/">
+                  شوف كل المدخلات
+                </a>
+                .
+              </>
+            ) : (
+              "لسه مفيش مدخلات منشورة."
+            )}
+          </p>
         ) : (
           <ul className="index">
-            {entries.map((entry) => (
+            {results.map((entry) => (
               <NoteRow key={entry.id} entry={entry} />
             ))}
           </ul>

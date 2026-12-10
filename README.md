@@ -29,7 +29,9 @@ supabase/migrations/0001_init.sql
 supabase/seed.sql
 ```
 
-الملف ده بيتولّد من `content/seed-entries.json` بأمر `npm run seed:sql`، وتقدر تحذف
+الملف ده بيتولّد من `public/sw.js              service worker: نت-أول للصفحات، كاش-أول للأصول
+public/icons/             أيقونات التطبيق (192, 512, maskable, apple-touch)
+content/seed-entries.json` بأمر `npm run seed:sql`، وتقدر تحذف
 المدخلات التلاتة في أي وقت.
 
 ### 3. متغيرات البيئة
@@ -55,7 +57,9 @@ npm install
 npm run dev
 ```
 
-من غير متغيرات بيئة، الموقع بيرندر المدخلات اللي في `content/seed-entries.json`،
+من غير متغيرات بيئة، الموقع بيرندر المدخلات اللي في `public/sw.js              service worker: نت-أول للصفحات، كاش-أول للأصول
+public/icons/             أيقونات التطبيق (192, 512, maskable, apple-touch)
+content/seed-entries.json`،
 فبتشوف الشكل الحقيقي قبل ما توصل Supabase.
 
 ### 5. النشر
@@ -136,18 +140,38 @@ app/
   t/[tag]/page.tsx        /t/tag       مدخلات وسم واحد
   about/page.tsx          /about       عن الدفتر
   not-found.tsx
-components/               Wordmark, SiteHeader, SiteFooter, NoteRow, TagRow
+components/               Wordmark, SiteHeader, SiteFooter, NoteRow, TagRow,
+                          EntrySearch (بحث + فلتر الوسوم), ThemeToggle, ServiceWorker
 lib/
   entries.ts              كل قراءات الداتا (ومسار الـ seed المحلي)
+  search.ts               الفلترة والبحث (بيعامل الهمزات والتشكيل)
+  theme-colors.ts         الألوان اللي مش بتقرا من CSS: المانيفست وtheme-color
   supabase.ts             عميل قراءة بس، no-store
   format.ts               التواريخ والـ host
   types.ts                شكل الصف وشكل اللي بيتعرض
+public/sw.js              service worker: نت-أول للصفحات، كاش-أول للأصول
+public/icons/             أيقونات التطبيق (192, 512, maskable, apple-touch)
 content/seed-entries.json المدخلات التجريبية — مصدر واحد للـ seed والموقع
 scripts/build-seed-sql.mjs  بيولّد supabase/seed.sql من الـ JSON
 styles/kashkoul-tokens.css  كل الـ tokens
 supabase/migrations/0001_init.sql
 supabase/seed.sql
 ```
+
+## البحث والوضع الفاتح والتطبيق
+
+- **البحث** فوق المدخلات بيشتغل من غير JavaScript: فورم عادي بيروح على
+  `/?q=...`. البحث بيلف على العنوان والملخص والوسوم والنقاط والمصطلحات، وبيتعامل
+  مع الهمزات والتشكيل، فـ"احاديث" بتلاقي "أحاديث".
+- **فلتر الوسوم** فوق المدخلات كمان: أكتر ٦ وسوم ظاهرة، والباقي تحت "كل الوسوم".
+  الفلتر والبحث بيشتغلوا مع بعض (`/?q=...&tag=...`).
+- **الوضع الفاتح** بيتبدّل من زرار في الهيدر، وبيتحفظ في `localStorage`. سكربت
+  صغير في `<head>` بيحط الوضع قبل أول رسم، فمفيش فلاش غامق للي مختار الفاتح.
+  الألوان كلها tokens في `styles/kashkoul-tokens.css`، والفاتح مجرد قيم تانية
+  لنفس الأسماء.
+- **التطبيق (PWA)**: `app/manifest.ts` + `public/sw.js`. الصفحات نت-أول (يعني
+  مدخلة جديدة بتظهر على طول)، والأصول كاش-أول، و`/offline` بديل لما النت يقطع.
+  الأيقونات متولّدة من نفس الهوية: مربع فحمي، شرطة قرمزية، وحرف الكاف.
 
 ## ملاحظة
 
