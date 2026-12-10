@@ -561,3 +561,178 @@ html[data-kk-theme="dark"] {
 .ask__note--setup {
   margin-block: var(--kk-space-3) 0;
 }
+
+/* ---------- job applications tracker (private page) ---------- */
+.tracker-page {
+  padding-block-end: var(--kk-space-16);
+}
+.tracker__intro {
+  color: var(--kk-ink-soft);
+  font-size: var(--kk-small);
+  line-height: var(--kk-small-leading);
+  max-width: 60ch;
+  margin: 0 0 var(--kk-space-6);
+}
+.tracker__gate {
+  background: var(--kk-paper-sunk);
+  border: var(--kk-rule-width) solid var(--kk-rule);
+  border-radius: var(--kk-radius-lg);
+  padding: var(--kk-space-6);
+  display: grid;
+  gap: var(--kk-space-4);
+  max-width: 46rem;
+}
+.tracker__gate-form {
+  display: grid;
+  gap: var(--kk-space-3);
+}
+.tracker__gate-form .kk-btn {
+  justify-self: start;
+}
+.tracker__gate-note {
+  margin: 0;
+  font-size: var(--kk-small);
+  line-height: var(--kk-small-leading);
+}
+.tracker__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kk-space-4);
+  border-block-end: var(--kk-rule-width) solid var(--kk-rule);
+  padding-block-end: var(--kk-space-3);
+  margin-block-end: var(--kk-space-5);
+}
+.tracker__summary {
+  margin: 0 0 var(--kk-space-5);
+  font-size: var(--kk-small);
+  line-height: var(--kk-small-leading);
+  color: var(--kk-ink-soft);
+}
+.tracker__summary strong {
+  color: var(--kk-ink);
+  font-weight: 600;
+}
+.tracker__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--kk-space-4);
+}
+.app {
+  border: var(--kk-rule-width) solid var(--kk-rule);
+  border-radius: var(--kk-radius-lg);
+  padding: var(--kk-space-5);
+  display: grid;
+  gap: var(--kk-space-3);
+}
+.app__head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--kk-space-3);
+  flex-wrap: wrap;
+}
+.app__company {
+  margin: 0;
+  font-size: var(--kk-h3);
+  line-height: var(--kk-h3-leading);
+  font-weight: 600;
+}
+.app__role {
+  color: var(--kk-ink-soft);
+  font-size: var(--kk-small);
+  line-height: var(--kk-small-leading);
+}
+.app__line {
+  display: flex;
+  align-items: center;
+  gap: var(--kk-space-3);
+  flex-wrap: wrap;
+}
+.app__state {
+  font-family: var(--kk-font-ar);
+  font-size: var(--kk-meta);
+  line-height: var(--kk-meta-leading);
+  color: var(--kk-ink-soft);
+  border: var(--kk-rule-width) solid var(--kk-rule);
+  border-radius: var(--kk-radius-full);
+  padding: 2px var(--kk-space-3);
+}
+.app__state--replied {
+  color: var(--kk-margin-ink);
+  border-color: var(--kk-margin);
+  background: var(--kk-margin);
+}
+.app__domain {
+  font-family: var(--kk-font-mono);
+  font-size: var(--kk-meta);
+}
+.app__facts {
+  display: grid;
+  gap: var(--kk-space-2);
+}
+.app__fact {
+  display: flex;
+  align-items: center;
+  gap: var(--kk-space-2);
+  flex-wrap: wrap;
+  font-size: var(--kk-small);
+  line-height: var(--kk-small-leading);
+}
+.app__fact .kk-meta-ar {
+  min-width: 4.5rem;
+}
+.app__inferred {
+  font-family: var(--kk-font-ar);
+  font-size: var(--kk-meta);
+  line-height: var(--kk-meta-leading);
+  color: var(--kk-ink-soft);
+  border: var(--kk-rule-width) dashed var(--kk-rule-strong);
+  border-radius: var(--kk-radius-full);
+  padding: 0 var(--kk-space-2);
+  font-style: normal;
+}
+.app__stack {
+  display: flex;
+  gap: var(--kk-space-2);
+  flex-wrap: wrap;
+}
+.app__tool {
+  font-family: var(--kk-font-mono);
+  font-size: var(--kk-meta);
+  line-height: var(--kk-meta-leading);
+  background: var(--kk-block);
+  border-radius: var(--kk-radius-sm);
+  padding: 1px var(--kk-space-2);
+}
+.app__source {
+  font-size: var(--kk-meta);
+}
+.app__note {
+  margin: 0;
+  color: var(--kk-ink-soft);
+  font-size: var(--kk-small);
+  line-height: var(--kk-small-leading);
+}
+.app__buttons {
+  display: flex;
+  gap: var(--kk-space-2);
+  flex-wrap: wrap;
+}
+.app__edit {
+  display: grid;
+  gap: var(--kk-space-3);
+}
+.app__edit label {
+  display: grid;
+  gap: var(--kk-space-1);
+}
+.app__check {
+  display: flex;
+  align-items: center;
+  gap: var(--kk-space-2);
+}
+.app__notes {
+  resize: vertical;
+}
