@@ -36,7 +36,7 @@ function Sources({ items, label }: { items: Source[]; label: string }) {
   if (items.length === 0) return null;
   return (
     <div className="ask__sources">
-      <span className="kk-meta">{label}</span>
+      <span className="kk-meta-ar">{label}</span>
       <ul>
         {items.map((item) => (
           <li key={item.slug}>
@@ -125,9 +125,9 @@ export function AskBox({ modelReady }: { modelReady: boolean }) {
           {result?.kind === "not-in-notes" ? (
             <>
               <p className="ask__note">
-                مفيش عندي حاجة عن ده في المدخلات. أقدر أكتبلك مسودة إدخال تبدأ
-                بيها، بس اعرف إنها من معرفة النموذج مش من اللي أنا كتبته، وهتتحفظ
-                كمسودة مش منشورة.
+                {modelReady
+                  ? "مفيش عندي حاجة عن ده في المدخلات. أقدر أكتبلك مسودة إدخال تبدأ بيها، بس اعرف إنها من معرفة النموذج مش من اللي أنا كتبته، وهتتحفظ كمسودة مش منشورة."
+                  : "مفيش عندي حاجة عن ده في المدخلات."}
               </p>
               {modelReady ? (
                 <button
