@@ -746,35 +746,37 @@ html[data-kk-theme="dark"] {
    hairlines, and the only colour is the accent that marks where you are.
    ========================================================================= */
 
-.outline {
+.plan {
   margin-block-start: var(--kk-space-6);
+  max-height: min(70vh, 720px);
+  overflow-y: auto;
   border: var(--kk-rule-width) solid var(--kk-rule);
   border-radius: var(--kk-radius-md);
   background: var(--kk-paper-sunk);
   padding: var(--kk-space-5);
 }
-.outline__head {
+.plan__head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--kk-space-3);
   margin: 0 0 var(--kk-space-3);
 }
-.outline__count {
+.plan__count {
   font-family: var(--kk-font-mono);
   font-size: var(--kk-meta);
   line-height: var(--kk-meta-leading);
   letter-spacing: var(--kk-meta-tracking);
   color: var(--kk-ink-soft);
 }
-.outline__lessons {
+.plan__lessons {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
   gap: var(--kk-space-2);
 }
-.outline__lesson {
+.plan__lesson {
   display: flex;
   gap: var(--kk-space-3);
   align-items: baseline;
@@ -785,34 +787,37 @@ html[data-kk-theme="dark"] {
   padding: 4px var(--kk-space-2);
   border-radius: var(--kk-radius-sm);
 }
-.outline__lesson:hover {
+.plan__lesson:hover {
   background: var(--kk-block);
 }
-.outline__lesson[data-active="true"],
-.outline__lesson[data-active="true"] .outline__num {
+.plan__lesson[data-active="true"],
+.plan__lesson[data-active="true"] .plan__num {
   color: var(--kk-margin-ink);
 }
-.outline__num {
+.plan__num {
   font-family: var(--kk-font-mono);
   font-size: var(--kk-meta);
   line-height: var(--kk-meta-leading);
   color: var(--kk-ink-soft);
 }
-.outline__topics {
+.plan__topics {
   list-style: none;
   margin: 2px 0 0;
   padding: 0 var(--kk-space-8) 0 0;
-  display: grid;
+  display: none;
   gap: 2px;
 }
-.outline__topics a {
+.plan__lesson-item[data-open="true"] .plan__topics {
+  display: grid;
+}
+.plan__topics a {
   color: var(--kk-ink-soft);
   text-decoration: none;
   font-size: var(--kk-small);
   line-height: var(--kk-small-leading);
 }
-.outline__topics a:hover,
-.outline__topics a[data-active="true"] {
+.plan__topics a:hover,
+.plan__topics a[data-active="true"] {
   color: var(--kk-margin-ink);
 }
 
@@ -934,18 +939,18 @@ html[data-kk-theme="dark"] {
 /* On a phone the plan header and the "where you are" line have to survive
    Arabic at 420px without turning into a pile of wrapped words. */
 @media (max-width: 560px) {
-  .outline {
+  .plan {
     padding: var(--kk-space-4);
   }
-  .outline__head {
+  .plan__head {
     flex-direction: column;
     align-items: flex-start;
     gap: var(--kk-space-1);
   }
-  .outline__count {
+  .plan__count {
     white-space: normal;
   }
-  .outline__topics {
+  .plan__topics {
     padding-inline-start: var(--kk-space-6);
   }
   .youarehere__count {

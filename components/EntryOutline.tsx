@@ -76,30 +76,30 @@ export function EntryOutline({ outline }: { outline: Outline }) {
 
   return (
     <>
-      <nav className="outline" id="outline" aria-label="خطة الدرس">
-        <p className="outline__head">
+      <nav className="plan" id="outline" aria-label="خطة الدرس">
+        <p className="plan__head">
           <span className="kk-label">خطة الدرس</span>
-          <span className="outline__count">
+          <span className="plan__count">
             {outline.lessonCount} دروس · {outline.topicCount} موضوع
             {outline.subtopicCount > 0 ? ` · ${outline.subtopicCount} موضوع فرعي` : ""}
           </span>
         </p>
 
-        <ol className="outline__lessons">
+        <ol className="plan__lessons">
           {outline.lessons.map((lesson, i) => {
             const inside = index.lessonOf.get(activeSlug) === lesson.slug;
             return (
-              <li key={lesson.slug} className="outline__lesson-item">
+              <li key={lesson.slug} className="plan__lesson-item" data-open={inside ? "true" : undefined}>
                 <a
-                  className="outline__lesson"
+                  className="plan__lesson"
                   href={`#${encodeURIComponent(lesson.slug)}`}
                   data-active={inside ? "true" : undefined}
                 >
-                  <span className="outline__num">{String(i + 1).padStart(2, "0")}</span>
+                  <span className="plan__num">{String(i + 1).padStart(2, "0")}</span>
                   <span>{lesson.title}</span>
                 </a>
                 {lesson.topics.length > 0 ? (
-                  <ul className="outline__topics">
+                  <ul className="plan__topics">
                     {lesson.topics.map((topic) => (
                       <li key={topic.slug}>
                         <a
