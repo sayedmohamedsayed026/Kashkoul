@@ -31,8 +31,14 @@ export function daysBetween(fromISO: string, toISO: string): number {
   return Math.max(0, Math.round((to - from) / 86_400_000));
 }
 
+/** A row can exist before it is sent: a draft is not waiting on anyone. */
+export function isDraft(row: ApplicationRow): boolean {
+  return row.channel === "draft";
+}
+
 /** The one line that answers "what happened with this one". */
 export function replyState(row: ApplicationRow, todayISO: string): string {
+  if (isDraft(row)) return "مسودة، لسه مابعتهاش";
   const days = daysBetween(row.applied_at, todayISO);
   if (row.replied) {
     if (row.reply_kind === "rejection") return "ردّوا: رفض";

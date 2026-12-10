@@ -143,7 +143,7 @@ export async function POST(request: Request): Promise<Response> {
 
   if (found.error) {
     console.error("ingest: lookup failed", found.error.message);
-    return Response.json({ error: "lookup-failed", detail: found.error.message }, { status: 502 });
+    return failure(found.error, "lookup-failed");
   }
 
   if (found.data) {

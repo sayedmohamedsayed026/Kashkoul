@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient, type Session } from "@supabase/supabase-js";
 
-import { daysBetween, replyState, type ApplicationRow } from "@/lib/tracker";
+import { daysBetween, isDraft, replyState, type ApplicationRow } from "@/lib/tracker";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -101,7 +101,7 @@ export function Tracker() {
 
   const summary = useMemo(() => {
     if (rows.length === 0) return null;
-    const waiting = rows.filter((row) => !row.replied);
+    const waiting = rows.filter((row) => !row.replied && !isDraft(row));
     const oldest = waiting.reduce<ApplicationRow | null>((worst, row) => {
       if (!worst) return row;
       return daysBetween(row.applied_at, today) > daysBetween(worst.applied_at, today) ? row : worst;
@@ -109,6 +109,7 @@ export function Tracker() {
     return {
       total: rows.length,
       waiting: waiting.length,
+      drafts: rows.filter(isDraft).length,
       oldest: oldest && daysBetween(oldest.applied_at, today) >= 7 ? oldest : null,
     };
   }, [rows, today]);
@@ -272,6 +273,12 @@ export function Tracker() {
         <p className="tracker__summary">
           قدمت في <span className="kk-meta">{summary.total}</span> شركة،{" "}
           <span className="kk-meta">{summary.waiting}</span> لسه مستني رد.
+          {summary.drafts > 0 ? (
+            <>
+              {" "}
+              و<span className="kk-meta">{summary.drafts}</span> مسودة لسه مابعتهاش.
+            </>
+          ) : null}
           {summary.oldest ? (
             <>
               {" "}
@@ -299,7 +306,15 @@ export function Tracker() {
 
               <div className="app__line">
                 <span className="kk-meta">{row.applied_at}</span>
-                <span className={row.replied ? "app__state app__state--replied" : "app__state"}>
+                <span
+                  className={
+                    row.replied
+                      ? "app__state app__state--replied"
+                      : isDraft(row)
+                        ? "app__state app__state--draft"
+                        : "app__state"
+                  }
+                >
                   {replyState(row, today)}
                 </span>
                 {row.replied && row.replied_at ? (

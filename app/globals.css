@@ -659,6 +659,9 @@ html[data-kk-theme="dark"] {
   border-radius: var(--kk-radius-full);
   padding: 2px var(--kk-space-3);
 }
+.app__state--draft {
+  border-style: dashed;
+}
 .app__state--replied {
   color: var(--kk-margin-ink);
   border-color: var(--kk-margin);
