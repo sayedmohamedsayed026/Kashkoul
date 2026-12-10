@@ -468,3 +468,96 @@ html[data-kk-theme="dark"] {
 .empty-note .kk-link {
   white-space: nowrap;
 }
+
+/* ---------- ask the notes ---------- */
+.ask {
+  background: var(--kk-paper-sunk);
+  border: var(--kk-rule-width) solid var(--kk-rule);
+  border-radius: var(--kk-radius-lg);
+  padding: var(--kk-space-5);
+}
+.ask__form {
+  display: flex;
+  gap: var(--kk-space-2);
+}
+.ask__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: var(--kk-font-ar);
+  font-size: var(--kk-body);
+  line-height: var(--kk-body-leading);
+  color: var(--kk-ink);
+  background: var(--kk-block);
+  border: var(--kk-rule-width) solid var(--kk-rule-strong);
+  border-radius: var(--kk-radius-sm);
+  padding: var(--kk-space-2) var(--kk-space-4);
+}
+.ask__input::placeholder {
+  color: var(--kk-ink-soft);
+}
+.ask__input:focus-visible {
+  outline: 2px solid var(--kk-margin-ink);
+  outline-offset: 2px;
+  border-color: transparent;
+}
+.ask__form .kk-btn[disabled] {
+  opacity: 0.6;
+  cursor: default;
+}
+.ask__result:empty {
+  display: none;
+}
+.ask__result {
+  margin-block-start: var(--kk-space-4);
+  border-block-start: var(--kk-rule-width) solid var(--kk-rule);
+  padding-block-start: var(--kk-space-4);
+}
+.ask__text {
+  margin: 0;
+  font-size: var(--kk-body);
+  line-height: var(--kk-body-leading);
+}
+.ask__note {
+  margin: 0 0 var(--kk-space-3);
+  color: var(--kk-ink-soft);
+  font-size: var(--kk-small);
+  line-height: var(--kk-small-leading);
+  max-width: 60ch;
+}
+.ask__sources {
+  margin-block-start: var(--kk-space-4);
+}
+.ask__sources ul {
+  list-style: none;
+  margin: var(--kk-space-2) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--kk-space-1);
+  font-size: var(--kk-small);
+  line-height: var(--kk-small-leading);
+}
+.ask__draft h3 {
+  font-size: var(--kk-h3);
+  line-height: var(--kk-h3-leading);
+  font-weight: 600;
+  margin: var(--kk-space-2) 0 0;
+}
+.ask__draft p {
+  margin: var(--kk-space-2) 0 0;
+  color: var(--kk-ink-soft);
+  font-size: var(--kk-small);
+  line-height: var(--kk-small-leading);
+}
+.ask__draft ul {
+  margin: var(--kk-space-2) 0 0;
+  padding-inline-start: var(--kk-space-5);
+  font-size: var(--kk-small);
+  line-height: var(--kk-small-leading);
+}
+.ask__draft .ask__note {
+  margin-block-start: var(--kk-space-3);
+}
+
+.ask__note--setup {
+  margin-block: var(--kk-space-3) 0;
+}

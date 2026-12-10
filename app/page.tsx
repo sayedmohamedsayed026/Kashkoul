@@ -1,6 +1,8 @@
+import { AskBox } from "@/components/AskBox";
 import { EntrySearch } from "@/components/EntrySearch";
 import { NoteRow } from "@/components/NoteRow";
 import { listPublished } from "@/lib/entries";
+import { hasModel } from "@/lib/ask/model";
 import { countTags, filterEntries } from "@/lib/search";
 
 export const dynamic = "force-dynamic";
@@ -28,6 +30,8 @@ export default async function HomePage({ searchParams }: Props) {
         </p>
         <EntrySearch q={q} tag={tag} tags={countTags(all)} />
       </section>
+
+      <AskBox modelReady={hasModel()} />
 
       <section className="page" aria-labelledby="entries">
         <div className="section-head">
