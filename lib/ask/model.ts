@@ -115,7 +115,7 @@ async function bodyText(response: Response): Promise<string> {
   return text.replace(/\s+/g, " ").trim().slice(0, 300) || "(no body)";
 }
 
-export async function complete(messages: Message[], maxTokens = 700): Promise<string> {
+export async function complete(messages: Message[], maxTokens = 1600): Promise<string> {
   const target = route();
   if (!target) throw new Error("no model configured");
 
@@ -131,13 +131,23 @@ export async function complete(messages: Message[], maxTokens = 700): Promise<st
     const model = queue.shift() as string;
 
     for (let attempt = 0; ; attempt += 1) {
+      // gpt-oss models think before they answer, and the reasoning is billed
+      // against max_tokens: keep it short so the answer itself is not cut off.
+      const payload: Record<string, unknown> = {
+        model,
+        messages,
+        temperature: 0.2,
+        max_tokens: maxTokens,
+      };
+      if (model.includes("gpt-oss")) payload.reasoning_effort = "low";
+
       const response = await fetch(target.url, {
         method: "POST",
         headers: {
           Authorization: `Bearer ${target.key}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ model, messages, temperature: 0.2, max_tokens: maxTokens }),
+        body: JSON.stringify(payload),
       });
 
       if (response.ok) {

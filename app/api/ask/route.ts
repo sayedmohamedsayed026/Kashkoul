@@ -144,7 +144,7 @@ export async function POST(request: Request): Promise<Response> {
       { role: "user", content: `الموضوع: ${question}` },
     ];
     try {
-      const raw = await complete(messages, 900);
+      const raw = await complete(messages, 2400);
       const draft = parseDraft(raw);
       if (!draft) {
         return Response.json(
