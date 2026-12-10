@@ -57,6 +57,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     // data-kk-theme is the switch the tokens file reads; dark is what ships.
     <html lang="ar" dir="rtl" data-kk-theme="dark">
       <head>
+        {/* Next emits the modern mobile-web-app-capable; iOS before 16.4 still
+            reads the apple-prefixed one when the app is opened from the home screen. */}
+        <meta name="apple-mobile-web-app-capable" content="yes" />
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body>
