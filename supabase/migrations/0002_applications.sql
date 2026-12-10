@@ -124,3 +124,8 @@ drop trigger if exists tracker_remember_owner on auth.users;
 create trigger tracker_remember_owner
   after insert on auth.users
   for each row execute function public.tracker_remember_owner();
+
+-- The ingest endpoint writes with the service key, so that role needs the
+-- table privileges explicitly: Supabase does not hand them out by default.
+grant select, insert, update, delete on public.applications to service_role;
+grant select on public.tracker_config to service_role;
