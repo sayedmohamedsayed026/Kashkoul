@@ -23,7 +23,7 @@ For help, run: pnpm help install
 ## fix
 
 1. افتح `pnpm-workspace.yaml` في جذر المشروع.
-2. ضيف `packages: []` فوق `allowBuilds`، والشكل النهائي تحت.
+2. ضيف حقل `packages` فاضي فوق `allowBuilds` (الشكل النهائي تحت).
 3. سيب `package.json` زي ما هو من غير أي تعديل.
 4. شغّل `pnpm install` تاني.
 
