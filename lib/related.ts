@@ -1,7 +1,7 @@
 import type { Entry } from "@/lib/types";
 import type { SolutionFull } from "@/lib/solutions";
 
-const norm = (v: string) => v.trim().toLowerCase();
+const norm = (v: string) => v.trim().toLowerCase().replace(/[.\-_\s]/g, "");
 
 /** A solution and an entry are related when a tag matches a tag, or a solution tag is named in the entry title. */
 export function related(solution: { tags: string[] }, entry: { tags: string[]; title: string }): boolean {
