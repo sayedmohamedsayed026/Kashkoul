@@ -78,7 +78,7 @@ export function SolutionsAsk() {
         <div className="ask__result" aria-live="polite">
           {result?.kind === "answer" ? (
             <>
-              <p className="ask__text" style={{ whiteSpace: "pre-line" }}>{result.answer}</p>
+              <p className="ask__text" style={{ whiteSpace: "pre-line" }}>{result.answer.replace(/```\w*\n?/g, "")}</p>
               <Sources items={result.sources} label="الحلول اللي استخدمتها" />
             </>
           ) : null}
