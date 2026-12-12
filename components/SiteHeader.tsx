@@ -10,6 +10,7 @@ export function SiteHeader() {
         <div className="site-header__tools">
           <nav className="site-nav" aria-label="التنقل">
             <Link href="/">المدخلات</Link>
+            <Link href="/solutions">حلول</Link>
             <Link href="/about">عن الدفتر</Link>
           </nav>
           <ThemeToggle />
