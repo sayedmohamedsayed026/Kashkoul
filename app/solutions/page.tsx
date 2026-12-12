@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { SolutionsAsk } from "@/components/SolutionsAsk";
 import { shortDate } from "@/lib/format";
 import { listSolutions } from "@/lib/solutions";
 
@@ -64,6 +65,8 @@ export default async function SolutionsPage({ searchParams }: Props) {
           </div>
         </div>
       </section>
+
+      <SolutionsAsk />
 
       <section className="page" aria-labelledby="solutions">
         <div className="section-head">
