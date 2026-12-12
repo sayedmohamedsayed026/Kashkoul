@@ -6,7 +6,15 @@ import { shortDate } from "@/lib/format";
 import { listSolutions } from "@/lib/solutions";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "حلول", description: "مشاكل واجهتها في الشغل، ومعاها الحل." };
+const LIST_TITLE = "حلول أخطاء البرمجة: الخطأ زي ما ظهر، السبب، والحل";
+const LIST_DESC = "مشاكل واجهتها في الشغل مع pnpm و Next.js وغيرهم، كل واحدة مكتوبة بالخطأ الأصلي والسبب والخطوات اللي حلّتها.";
+export const metadata: Metadata = {
+  title: { absolute: `${LIST_TITLE} — كشكول` },
+  description: LIST_DESC,
+  alternates: { canonical: "/solutions" },
+  openGraph: { type: "website", locale: "ar_EG", siteName: "كشكول", url: "/solutions", title: LIST_TITLE, description: LIST_DESC, images: ["/og/home"] },
+  twitter: { card: "summary_large_image", title: LIST_TITLE, description: LIST_DESC, images: ["/og/home"] },
+};
 
 type Props = { searchParams: Promise<{ q?: string; tag?: string }> };
 

@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+
 import { AskBox } from "@/components/AskBox";
 import { EntrySearch } from "@/components/EntrySearch";
 import { NoteRow } from "@/components/NoteRow";
@@ -6,6 +8,17 @@ import { hasModel } from "@/lib/ask/model";
 import { countTags, filterEntries } from "@/lib/search";
 
 export const dynamic = "force-dynamic";
+
+const HOME_TITLE = "كشكول: دفتر تعلّم مفتوح فيه شروحات وحلول أخطاء البرمجة";
+const HOME_DESC = "دفتر تعلّم بالمصري: كل حاجة بتعلمها مكتوبة في مدخلة واحدة، ومعاها حلول لأخطاء الشغل زي pnpm و Next.js.";
+
+export const metadata: Metadata = {
+  title: { absolute: HOME_TITLE },
+  description: HOME_DESC,
+  alternates: { canonical: "/" },
+  openGraph: { type: "website", locale: "ar_EG", siteName: "كشكول", url: "/", title: HOME_TITLE, description: HOME_DESC, images: ["/og/home"] },
+  twitter: { card: "summary_large_image", title: HOME_TITLE, description: HOME_DESC, images: ["/og/home"] },
+};
 
 type Props = {
   searchParams: Promise<{ q?: string; tag?: string }>;

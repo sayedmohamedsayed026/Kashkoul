@@ -7,6 +7,7 @@ export type Solution = {
   date: string;
   tags: string[];
   problem: string;
+  searchTitle: string;
   source: string | null;
   error: string;
   cause: string;
@@ -55,6 +56,7 @@ function parse(slug: string, raw: string): SolutionFull | null {
     date: meta.date,
     tags: (meta.tags ?? "").split(",").map((t) => t.trim()).filter(Boolean),
     problem: meta.problem ?? "",
+    searchTitle: meta.searchTitle || meta.title,
     source: meta.source || null,
     error: fence(sections.error ?? "") || (sections.error ?? "").trim(),
     cause: (sections.cause ?? "").trim(),

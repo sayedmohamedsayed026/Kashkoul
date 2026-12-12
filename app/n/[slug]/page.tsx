@@ -2,12 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { JsonLd } from "@/components/JsonLd";
+import { RelatedLinks } from "@/components/RelatedLinks";
 import { TagRow } from "@/components/TagRow";
 import { EntryOutline } from "@/components/EntryOutline";
 import { EntryProse } from "@/components/EntryProse";
 import { getEntry, getOutline } from "@/lib/entries";
 import { hostOf, longDate, shortDate } from "@/lib/format";
-import { OG_SIZE } from "@/lib/site";
+import { solutionsForEntry } from "@/lib/related";
+import { OG_SIZE, SITE_URL } from "@/lib/site";
+import { listSolutions } from "@/lib/solutions";
 import { SOURCE_LABELS } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -60,9 +64,37 @@ export default async function EntryPage({ params }: Props) {
 
   const outline = await getOutline(entry.id);
   const hasParts = outline.lessons.length > 0;
+  const relatedSolutions = solutionsForEntry(entry, await listSolutions());
+  const url = `${SITE_URL}/n/${entry.slug}`;
+  const jsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "Article",
+      headline: entry.title,
+      description: entry.summary,
+      inLanguage: "ar",
+      datePublished: entry.publishedAt,
+      dateModified: entry.updatedAt,
+      keywords: entry.tags.join(", "),
+      mainEntityOfPage: url,
+      url,
+      image: `${SITE_URL}/og/${encodeURIComponent(entry.slug)}`,
+      author: { "@type": "Person", name: "Sayed Mohamed" },
+      publisher: { "@type": "Organization", name: "كشكول", url: SITE_URL },
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "كشكول", item: `${SITE_URL}/` },
+        { "@type": "ListItem", position: 2, name: entry.title, item: url },
+      ],
+    },
+  ];
 
   return (
     <article className="page" style={{ paddingBlockStart: "var(--kk-space-8)" }}>
+      <JsonLd data={jsonLd} />
       <div className="kk-sheet">
         <div className="kk-margin-col">
           <time className="kk-meta" dateTime={entry.publishedAt}>
@@ -230,6 +262,11 @@ export default async function EntryPage({ params }: Props) {
             <pre className="kk-code">{entry.code}</pre>
           </section>
         ) : null}
+
+        <RelatedLinks
+          title="حلول ليها علاقة"
+          items={relatedSolutions.map((x) => ({ href: `/solutions/${x.slug}`, label: x.title }))}
+        />
 
         <div className="review-wrap">
           <p className="kk-review">
