@@ -2,7 +2,7 @@
 title: pnpm install بيفشل بـ "packages field missing or empty"
 date: 2026-12-11T23:01:00+02:00
 searchTitle: pnpm install: packages field missing or empty
-tags: pnpm, next.js, windows
+tags: pnpm, yaml, next.js, windows
 problem: pnpm install بيوقف بخطأ إن حقل packages ناقص أو فاضي في pnpm-workspace.yaml.
 source: https://chatgpt.com/share/6b1d7096-e214-83ea-8415-4e0327f49009
 ---
