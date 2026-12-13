@@ -1,5 +1,5 @@
 import { gmailConnected, googleConfigured } from "@/lib/gmail";
-import { pushConfigured, serviceDb } from "@/lib/push";
+import { ensurePushConfig, pushConfigured, serviceDb } from "@/lib/push";
 import { viewerFromRequest } from "@/lib/tracker-auth";
 
 export const runtime = "nodejs";
@@ -11,6 +11,11 @@ export async function GET(request: Request): Promise<Response> {
   if (!auth) return Response.json({ error: "unauthorized" }, { status: 401 });
 
   const db = serviceDb();
+  // First visit to the page is also what finishes the wiring for the
+  // new-entry trigger: the app URL and the secret only the database and this
+  // server share. It writes them once and never again.
+  await ensurePushConfig();
+
   const [gmail, last] = await Promise.all([
     gmailConnected(),
     db

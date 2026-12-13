@@ -176,6 +176,38 @@ export async function setConfigValue(key: string, value: string): Promise<boolea
 }
 
 /**
+ * The two values the database trigger needs, created the first time anything
+ * asks for them.
+ *
+ * The trigger reads app_url and webhook_secret from push_config; writing them
+ * here means pasting the migration is the only manual step, and the first time
+ * he opens the notifications page the wiring finishes itself. Both are written
+ * once and never overwritten, so a secret that already works stays put.
+ */
+export async function ensurePushConfig(): Promise<void> {
+  const db = serviceDb();
+  if (!db) return;
+
+  const { data } = await db.from("push_config").select("key, value").in("key", ["app_url", "webhook_secret"]);
+  const rows = (data ?? []) as { key: string; value: string | null }[];
+  const have = new Map(rows.map((row) => [row.key, row.value]));
+
+  const appUrl = envValue("NEXT_PUBLIC_SITE_URL") ?? "https://kashkouly.vercel.app";
+  const writes: { key: string; value: string }[] = [];
+  if (!have.get("app_url")) writes.push({ key: "app_url", value: appUrl.replace(/\/+$/, "") });
+  if (!have.get("webhook_secret")) {
+    writes.push({ key: "webhook_secret", value: crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "") });
+  }
+  if (writes.length === 0) return;
+
+  const now = new Date().toISOString();
+  const { error } = await db
+    .from("push_config")
+    .upsert(writes.map((row) => ({ ...row, updated_at: now })), { onConflict: "key", ignoreDuplicates: true });
+  if (error) console.error("push: cannot write the trigger config", error.message);
+}
+
+/**
  * The header the database trigger sends. It is compared against the value in
  * push_config, so the two can only ever agree if both were set on the server.
  */
