@@ -47,6 +47,17 @@ html[data-kk-theme="dark"] {
   color: var(--kk-ink);
   background: var(--kk-block);
 }
+/* The bell is the notifications link: same pill, same height as the words
+   beside it, so the row does not jump. The label lives in aria-label. */
+.site-nav__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px var(--kk-space-4);
+}
+.site-nav__icon svg {
+  display: block;
+}
 
 /* ---------- the wordmark: one component, replaceable in one file ---------- */
 .wordmark {
