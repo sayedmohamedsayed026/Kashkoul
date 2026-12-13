@@ -29,6 +29,7 @@ export const ENV: EnvSpec[] = [
   { name: "CRON_SECRET", required: false, note: "the value Vercel sends to the daily job so only the scheduler can run it" },
   { name: "GOOGLE_CLIENT_ID", required: false, note: "Google OAuth client, for reading replies out of Gmail (read-only scope)" },
   { name: "GOOGLE_CLIENT_SECRET", required: false, note: "Google OAuth client secret; server only" },
+  { name: "VERCEL_ENV", required: false, note: "set by Vercel itself; the build script only notifies from production" },
 ];
 
 /** Trimmed value, or undefined for a missing or blank one. */
