@@ -16,9 +16,7 @@ type LastPush = { title?: string; body?: string; detail?: string; at?: string };
 
 type Status = {
   push: boolean;
-  google: boolean;
   devices: number;
-  gmail: { connected: boolean; account: string | null; since: string | null };
   last: { kind: string; title: string; sent: number; created_at: string } | null;
 };
 
@@ -51,7 +49,7 @@ export function PushSettings() {
   const [iosHint, setIosHint] = useState(false);
   const [permission, setPermission] = useState<NotificationPermission | "unknown">("unknown");
   const [subscribed, setSubscribed] = useState(false);
-  const [busy, setBusy] = useState<"on" | "off" | "test" | "gmail" | null>(null);
+  const [busy, setBusy] = useState<"on" | "off" | "test" | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<Status | null>(null);
@@ -240,27 +238,6 @@ export function PushSettings() {
     }
   }
 
-  async function connectGmail() {
-    if (!session) return;
-    setBusy("gmail");
-    setError(null);
-    setNote(null);
-    try {
-      const response = await fetch("/api/push/gmail/connect", {
-        headers: { Authorization: `Bearer ${session.access_token}` },
-        cache: "no-store",
-      });
-      const data = (await response.json().catch(() => ({}))) as { url?: string; message?: string };
-      if (!response.ok || !data.url) {
-        setError(data.message ?? "مش قادر أفتح صفحة ربط جيميل.");
-        return;
-      }
-      window.location.href = data.url;
-    } finally {
-      setBusy(null);
-    }
-  }
-
   if (!supabase) {
     return <p className="empty-note">المتغيرات بتاعة قاعدة البيانات مش متظبطة على السيرفر.</p>;
   }
@@ -368,26 +345,6 @@ export function PushSettings() {
           ) : null}
         </div>
       )}
-
-      <div className="push__card">
-        <h3 className="push__title">قراءة جيميل للردود</h3>
-        <p className="push__text">
-          عشان أعرف مين ردّ، لازم إذن قراءة على {status?.gmail.account ?? "sayedmohamedsayed026@gmail.com"}.
-          قراءة بس: مفيش إرسال ولا تعديل ولا مسح لأي رسالة.
-        </p>
-        <p className="push__meta">
-          {status?.gmail.connected
-            ? `مربوط${status.gmail.account ? `: ${status.gmail.account}` : ""}${status.gmail.since ? ` · من ${when(status.gmail.since)}` : ""}`
-            : status && !status.google
-              ? "إعدادات جوجل (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET) لسه مش على السيرفر"
-              : "لسه مش مربوط"}
-        </p>
-        <div className="app__buttons">
-          <button className="kk-btn" type="button" onClick={connectGmail} disabled={busy !== null || !status?.google}>
-            {busy === "gmail" ? "بيفتح…" : status?.gmail.connected ? "اربط حساب تاني" : "اربط جيميل"}
-          </button>
-        </div>
-      </div>
 
       {status?.last ? (
         <p className="push__meta">
