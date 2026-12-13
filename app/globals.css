@@ -42,6 +42,8 @@ html[data-kk-theme="dark"] {
   text-decoration: none;
   padding: 6px var(--kk-space-4);
   border-radius: var(--kk-radius-full);
+  /* One line each: a wrapped "عن الدفتر" made the row look broken on a phone. */
+  white-space: nowrap;
 }
 .site-nav a:hover {
   color: var(--kk-ink);
