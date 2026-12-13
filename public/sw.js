@@ -3,9 +3,15 @@
    so an offline open shows real notes instead of a dead end. Pages stay
    network-first: a new entry appears as soon as there is a connection, and the
    cache is only the answer when the network is not. Hashed build assets and
-   icons are cache-first because their names change when they do. */
+   icons are cache-first because their names change when they do.
+   It is also the thing a push notification arrives at: the browser hands the
+   payload here, and this worker shows it. */
 
-const VERSION = "kashkoul-v2";
+const VERSION = "kashkoul-v3";
+/* Not part of the version rotation: the last notification received survives an
+   update, so the notifications page can still say what arrived. */
+const PUSH_CACHE = "kashkoul-push";
+const LAST_PUSH = "/__last-push";
 const SHELL = [
   "/",
   "/about",
@@ -60,7 +66,11 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== VERSION).map((key) => caches.delete(key))))
+      .then((keys) =>
+        Promise.all(
+          keys.filter((key) => key !== VERSION && key !== PUSH_CACHE).map((key) => caches.delete(key)),
+        ),
+      )
       .then(() => self.clients.claim()),
   );
 });
@@ -112,4 +122,74 @@ self.addEventListener("fetch", (event) => {
       ),
     );
   }
+});
+
+
+/* ---------- push notifications ---------- */
+
+/* Remember what arrived, then show it. The remember step is what lets the
+   notifications page say "the last one reached this device", which is the
+   difference between "it was sent" and "it arrived". */
+async function remember(payload) {
+  try {
+    const cache = await caches.open(PUSH_CACHE);
+    const body = JSON.stringify({ ...payload, at: new Date().toISOString() });
+    await cache.put(LAST_PUSH, new Response(body, { headers: { "content-type": "application/json" } }));
+  } catch {
+    // A full or unavailable cache must never swallow the notification itself.
+  }
+}
+
+self.addEventListener("push", (event) => {
+  let payload = {};
+  try {
+    payload = event.data ? event.data.json() : {};
+  } catch {
+    payload = { body: event.data ? event.data.text() : "" };
+  }
+
+  const title = payload.title || "كشكول";
+  const options = {
+    body: payload.body || "",
+    icon: "/icons/icon-192.png",
+    badge: "/icons/icon-192.png",
+    lang: "ar",
+    dir: "rtl",
+    tag: payload.tag || "kashkoul",
+    renotify: false,
+    data: { url: payload.url || "/" },
+  };
+
+  event.waitUntil(
+    (async () => {
+      await remember(payload);
+      await self.registration.showNotification(title, options);
+    })(),
+  );
+});
+
+/* A tap opens the page the notification is about, in a tab that already exists
+   when there is one, instead of stacking a second copy of the site. */
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = (event.notification.data && event.notification.data.url) || "/";
+
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      for (const client of windows) {
+        if (new URL(client.url).origin !== self.location.origin) continue;
+        await client.focus();
+        if ("navigate" in client) {
+          try {
+            await client.navigate(target);
+          } catch {
+            // A client that refuses to navigate still got focus, which is enough.
+          }
+        }
+        return;
+      }
+      await self.clients.openWindow(target);
+    })(),
+  );
 });

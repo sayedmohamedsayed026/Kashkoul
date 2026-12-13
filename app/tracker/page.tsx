@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { Tracker } from "@/components/Tracker";
 
@@ -18,6 +19,13 @@ export default function TrackerPage() {
       <p className="tracker__intro">
         كل شركة قدمت فيها، إمتى، وإيه اللي حصل بعدها. الصفحة دي خاصة: مش بتظهر في أي
         حتة تانية في الموقع، ومحتاجة دخول بإيميلك.
+      </p>
+      <p className="tracker__intro">
+        عايز رسالة على الموبايل كل ما تنزل حاجة جديدة، ورسالة كل صباح بالردود؟{" "}
+        <Link className="kk-link" href="/notifications">
+          فعّل الإشعارات
+        </Link>
+        .
       </p>
       <Tracker />
     </section>

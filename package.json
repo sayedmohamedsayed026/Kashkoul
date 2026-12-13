@@ -10,7 +10,8 @@
     "check:env": "node scripts/check-env.mjs",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "seed:sql": "node scripts/build-seed-sql.mjs"
+    "seed:sql": "node scripts/build-seed-sql.mjs",
+    "postbuild": "node scripts/notify-new-solutions.mjs"
   },
   "dependencies": {
     "@fontsource/cairo": "^5.3.1",
@@ -18,9 +19,11 @@
     "@fontsource/poppins": "^5.3.1",
     "@napi-rs/canvas": "^1.2.1",
     "@supabase/supabase-js": "^2.120.0",
+    "@types/web-push": "^3.6.4",
     "next": "16.5.1",
     "react": "^19.2.0",
-    "react-dom": "^19.2.0"
+    "react-dom": "^19.2.0",
+    "web-push": "^3.6.7"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",

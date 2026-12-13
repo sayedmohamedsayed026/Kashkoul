@@ -751,6 +751,77 @@ html[data-kk-theme="dark"] {
    again instead of competing with the headings.
    ========================================================================= */
 
+/* ---------- notifications (private page) ---------- */
+.push {
+  display: grid;
+  gap: var(--kk-space-4);
+  max-width: 46rem;
+}
+.push__card {
+  background: var(--kk-paper-sunk);
+  border: var(--kk-rule-width) solid var(--kk-rule);
+  border-radius: var(--kk-radius-lg);
+  padding: var(--kk-space-6);
+  display: grid;
+  gap: var(--kk-space-3);
+}
+.push__title {
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.6;
+}
+.push__text {
+  margin: 0;
+  color: var(--kk-ink-soft);
+  font-size: var(--kk-small);
+  line-height: var(--kk-small-leading);
+}
+.push__hint {
+  margin: 0;
+  padding: var(--kk-space-3) var(--kk-space-4);
+  background: var(--kk-block);
+  border-inline-start: var(--kk-margin-rule-width) solid var(--kk-margin);
+  border-radius: var(--kk-radius-sm);
+  color: var(--kk-ink);
+  font-size: var(--kk-small);
+  line-height: var(--kk-small-leading);
+}
+.push__meta {
+  margin: 0;
+  color: var(--kk-ink-soft);
+  font-size: var(--kk-small);
+  line-height: var(--kk-small-leading);
+}
+.push__note {
+  margin: 0;
+  color: var(--kk-margin-ink);
+  font-size: var(--kk-small);
+  line-height: var(--kk-small-leading);
+}
+.push__error {
+  margin: 0;
+  color: var(--kk-ink);
+  font-size: var(--kk-small);
+  line-height: var(--kk-small-leading);
+  border-inline-start: var(--kk-margin-rule-width) solid var(--kk-margin);
+  padding-inline-start: var(--kk-space-3);
+}
+.push__last {
+  display: grid;
+  gap: var(--kk-space-1);
+  padding: var(--kk-space-4);
+  background: var(--kk-block);
+  border-radius: var(--kk-radius-md);
+}
+.push__last strong {
+  font-weight: 600;
+}
+.push__last-body {
+  color: var(--kk-ink-soft);
+  font-size: var(--kk-small);
+  line-height: var(--kk-small-leading);
+}
+
 /* ---------- the plan: the navigator, one screen tall ---------- */
 .plan {
   margin-block-start: var(--kk-space-6);
