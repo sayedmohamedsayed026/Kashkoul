@@ -112,7 +112,6 @@ export function dailyPayload(rows: ApplicationRow[], todayISO: string, scan: Rep
       : `مستني: ${waiting.length}${oldest ? `، أقدمهم ${short(oldest.company)} عدّى ${waited(daysBetween(oldest.applied_at, todayISO))}` : ""}`;
 
   const newToday = scan.found.length > 0 ? `رد جديد من ${scan.found.slice(0, 2).map((item) => short(item.company)).join("، ")}. ` : "";
-  const stale = scan.gmail === "not-connected" ? " (جيميل مش مربوط، الردود مش بتتحدّث)" : scan.gmail === "failed" ? " (القراءة من جيميل فشلت النهاردة)" : "";
 
   const detailLines: string[] = [];
   detailLines.push(replied.length > 0 ? `ردّوا (${replied.length}):` : "ردّوا: مفيش");
@@ -126,11 +125,68 @@ export function dailyPayload(rows: ApplicationRow[], todayISO: string, scan: Rep
   if (drafts.length > 0) {
     detailLines.push(`مسودات لسه مابعتهاش (${drafts.length}): ${drafts.map((row) => row.company).join("، ")}`);
   }
-  if (stale) detailLines.push(stale.trim());
 
   return {
     title: `متابعة التقديمات — ${waiting.length > 0 ? `${waiting.length} لسه مستني` : "كله ردّ"}`,
-    body: `${newToday}${repliedLine}. ${waitingLine}.${stale}`,
+    body: `${newToday}${repliedLine}. ${waitingLine}.`,
+    detail: detailLines.join("\n"),
+    url: "/tracker",
+    tag: "kashkoul-daily",
+  };
+}
+
+/**
+ * The same message, from a summary someone else worked out.
+ *
+ * The app cannot read his inbox on its own, so whoever can posts the list here
+ * and this turns it into the one notification. Nothing about where the list
+ * came from reaches the phone: it is the same shape of message either way.
+ */
+export type SummaryInput = {
+  date: string;
+  replied: { company: string; role?: string | null; kind?: string | null; at?: string | null }[];
+  waiting: { company: string; role?: string | null; days?: number | null }[];
+  drafts?: string[];
+  note?: string;
+};
+
+export function summaryPayload(input: SummaryInput, todayISO: string): PushPayload {
+  const replied = input.replied ?? [];
+  const waiting = [...(input.waiting ?? [])].sort((a, b) => (b.days ?? -1) - (a.days ?? -1));
+  const drafts = input.drafts ?? [];
+
+  const repliedLine =
+    replied.length === 0
+      ? "مفيش ردود لسه"
+      : `ردّوا: ${replied
+          .slice(0, 3)
+          .map((item) => `${short(item.company)} (${kindLabel(item.kind ?? null)})`)
+          .join("، ")}${replied.length > 3 ? ` +${replied.length - 3}` : ""}`;
+
+  const oldest = waiting[0];
+  const waitingLine =
+    waiting.length === 0
+      ? "مفيش حد مستني"
+      : `مستني: ${waiting.length}${
+          oldest && typeof oldest.days === "number"
+            ? `، أقدمهم ${short(oldest.company)} عدّى ${waited(oldest.days)}`
+            : ""
+        }`;
+
+  const detailLines: string[] = [];
+  detailLines.push(replied.length > 0 ? `ردّوا (${replied.length}):` : "ردّوا: مفيش");
+  for (const item of replied.slice(0, 12)) {
+    detailLines.push(`• ${item.company} — ${kindLabel(item.kind ?? null)}${item.at ? ` في ${item.at}` : ""}`);
+  }
+  detailLines.push(waiting.length > 0 ? `لسه مستني (${waiting.length}):` : "لسه مستني: مفيش");
+  for (const item of waiting.slice(0, 20)) {
+    detailLines.push(`• ${item.company} — ${typeof item.days === "number" ? `عدّى ${waited(item.days)}` : "مستني"}`);
+  }
+  if (drafts.length > 0) detailLines.push(`مسودات لسه مابعتهاش (${drafts.length}): ${drafts.join("، ")}`);
+
+  return {
+    title: `متابعة التقديمات — ${waiting.length > 0 ? `${waiting.length} لسه مستني` : "كله ردّ"}`,
+    body: `${repliedLine}. ${waitingLine}.${input.note ? ` ${input.note}` : ""}`,
     detail: detailLines.join("\n"),
     url: "/tracker",
     tag: "kashkoul-daily",

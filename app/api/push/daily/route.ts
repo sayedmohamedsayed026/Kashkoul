@@ -61,6 +61,13 @@ export async function GET(request: Request): Promise<Response> {
   }
 
   const scan = await recordReplies(db, rows);
+
+  // The morning summary is written elsewhere now and posted to
+  // /api/push/summary. Without an inbox of our own there is nothing honest to
+  // say this morning, so this job says nothing at all rather than guessing.
+  if (scan.gmail === "not-connected" && !force) {
+    return Response.json({ skipped: "no-summary", date: todayISO });
+  }
   const updated = scan.found.length
     ? rows.map((row) => {
         const hit = scan.found.find((item) => item.id === row.id);
