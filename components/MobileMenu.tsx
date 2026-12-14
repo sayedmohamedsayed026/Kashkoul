@@ -60,7 +60,9 @@ export function MobileMenu({ items }: { items: NavItem[] }) {
 
   function close() {
     setOpen(false);
-    button.current?.focus();
+    // The bar button is hidden while the panel is up, so it is only focusable
+    // again after this render has taken the hiding class off.
+    requestAnimationFrame(() => button.current?.focus());
   }
 
   return (
@@ -68,7 +70,7 @@ export function MobileMenu({ items }: { items: NavItem[] }) {
       <button
         ref={button}
         type="button"
-        className="menu-btn"
+        className={`menu-btn${open ? " menu-btn--open" : ""}`}
         aria-expanded={open}
         aria-controls="kk-menu"
         aria-label={open ? "اقفل القائمة" : "افتح القائمة"}
