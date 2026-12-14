@@ -9,6 +9,7 @@ const NAV: NavItem[] = [
   { href: "/", label: "المدخلات" },
   { href: "/solutions", label: "حلول" },
   { href: "/add", label: "ضيف فيديو" },
+  { href: "/tracker", label: "التراكر" },
   { href: "/about", label: "عن الدفتر" },
 ];
 
