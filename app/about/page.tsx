@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "عن الدفتر",
+  // Without this the root layout's canonical ("/") follows every page that does
+  // not set one, and /about would tell Google it is the home page.
+  alternates: { canonical: "/about" },
 };
 
 /**
