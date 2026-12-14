@@ -1205,3 +1205,170 @@ html[data-kk-theme="dark"] {
 .video-add__card .ask__note {
   margin: 0;
 }
+
+/* ---------- the phone menu -------------------------------------------------
+   Below 780px the words fold behind one button; the bell and the theme switch
+   stay in the bar, because those are pressed without reading anything. The
+   panel comes in from the reading side (the right, in this page's direction),
+   on the notebook's own surfaces: hairline rules, mono numbers, one accent. */
+
+.menu-btn,
+.menu__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: var(--kk-rule-width) solid var(--kk-rule);
+  border-radius: var(--kk-radius-full);
+  background: transparent;
+  color: var(--kk-ink);
+  cursor: pointer;
+}
+.menu-btn {
+  display: none;
+}
+.menu-btn:hover,
+.menu__close:hover {
+  border-color: var(--kk-rule-strong);
+  color: var(--kk-margin-ink);
+}
+.menu-btn:focus-visible,
+.menu__close:focus-visible,
+.menu__list a:focus-visible {
+  outline: 2px solid var(--kk-margin-ink);
+  outline-offset: 2px;
+}
+
+.menu {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  visibility: hidden;
+  pointer-events: none;
+  /* Hidden after the panel has slid out, so nothing inside can be tabbed to. */
+  transition: visibility 0s linear 0.3s;
+}
+.menu--open {
+  visibility: visible;
+  pointer-events: auto;
+  transition-delay: 0s;
+}
+.menu__scrim {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: rgba(8, 8, 9, 0.58);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  cursor: pointer;
+}
+.menu--open .menu__scrim {
+  opacity: 1;
+}
+.menu__panel {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--kk-space-6);
+  width: min(84vw, 320px);
+  max-width: 100%;
+  padding: var(--kk-space-6) var(--kk-space-5);
+  padding-block-end: max(var(--kk-space-6), env(safe-area-inset-bottom));
+  background: var(--kk-paper-sunk);
+  border-inline-end: var(--kk-rule-width) solid var(--kk-rule);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  transform: translateX(100%);
+  transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+.menu--open .menu__panel {
+  transform: translateX(0);
+}
+.menu__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kk-space-3);
+}
+.menu__label {
+  font-family: var(--kk-font-ar);
+  font-size: var(--kk-small);
+  line-height: var(--kk-small-leading);
+  color: var(--kk-ink-soft);
+  border-inline-start: var(--kk-margin-rule-width) solid var(--kk-margin);
+  padding-inline-start: var(--kk-space-3);
+}
+.menu__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.menu__list li + li {
+  border-block-start: var(--kk-rule-width) solid var(--kk-rule);
+}
+.menu__list a {
+  display: flex;
+  align-items: center;
+  gap: var(--kk-space-4);
+  padding-block: var(--kk-space-4);
+  color: var(--kk-ink);
+  text-decoration: none;
+  font-family: var(--kk-font-ar);
+  font-size: var(--kk-h3);
+  line-height: var(--kk-h3-leading);
+}
+.menu__num {
+  font-family: var(--kk-font-mono);
+  font-size: var(--kk-meta);
+  color: var(--kk-ink-soft);
+  min-width: 2ch;
+}
+.menu__text {
+  transition: color 0.15s ease;
+}
+.menu__list a:hover .menu__text {
+  color: var(--kk-margin-ink);
+}
+.menu__foot {
+  margin: auto 0 0;
+  font-family: var(--kk-font-mono);
+  font-size: var(--kk-meta);
+  line-height: var(--kk-meta-leading);
+  letter-spacing: var(--kk-meta-tracking);
+  text-transform: uppercase;
+  color: var(--kk-ink-soft);
+}
+
+@media (max-width: 780px) {
+  .site-header__row {
+    /* The bar is one line on a phone: the links are in the panel now, so
+       nothing needs to wrap and the row keeps its height on every page. */
+    flex-wrap: nowrap;
+    gap: var(--kk-space-3);
+  }
+  .site-nav--desktop {
+    display: none;
+  }
+  .menu-btn {
+    display: inline-flex;
+  }
+  .site-header__tools {
+    flex-shrink: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu,
+  .menu__panel,
+  .menu__scrim {
+    transition: none;
+  }
+}
