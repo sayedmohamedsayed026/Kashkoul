@@ -1181,3 +1181,27 @@ html[data-kk-theme="dark"] {
     max-width: none;
   }
 }
+
+/* The paste-a-link page: same card language as the ask box, with room for the
+   long wait a summary takes and for the entry it produced. */
+.video-add {
+  background: var(--kk-paper-sunk);
+  border: var(--kk-rule-width) solid var(--kk-rule);
+  border-radius: var(--kk-radius-lg);
+  padding: var(--kk-space-5);
+}
+.video-add__pending {
+  display: grid;
+  gap: var(--kk-space-2);
+}
+.video-add__card {
+  display: grid;
+  gap: var(--kk-space-2);
+}
+.video-add__card--error {
+  border-inline-start: 3px solid var(--kk-margin);
+  padding-inline-start: var(--kk-space-4);
+}
+.video-add__card .ask__note {
+  margin: 0;
+}

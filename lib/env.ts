@@ -22,6 +22,7 @@ export const ENV: EnvSpec[] = [
   { name: "GROQ_BASE_URL", required: false, note: "overrides the Groq endpoint, for a local stub in tests" },
   { name: "OPENAI_API_KEY", required: false, note: "optional second model route, used only when Groq is unset" },
   { name: "OPENAI_MODEL", required: false, note: "pins the OpenAI model id" },
+  { name: "YOUTUBE_TRANSCRIPT_API_KEY", required: false, note: "transcript provider key for the video page; youtube refuses server reads without one" },
   { name: "SUPABASE_SERVICE_ROLE_KEY", required: false, note: "server only; lets ask-box drafts be saved instead of copied" },
   { name: "NEXT_PUBLIC_VAPID_PUBLIC_KEY", required: false, note: "web push public key; the page hands it to the browser when it subscribes" },
   { name: "VAPID_PRIVATE_KEY", required: false, note: "web push private key; server only, never leaves the send helper" },
