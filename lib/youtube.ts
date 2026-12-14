@@ -251,8 +251,16 @@ async function readCaption(baseUrl: string): Promise<Cue[]> {
   return [];
 }
 
-/** The player endpoint, asked the way a browser asks it. */
-async function playerTracks(id: string): Promise<Track[] | null> {
+type PlayerAnswer = { tracks: Track[]; refused: boolean };
+
+/**
+ * The player endpoint, asked the way a browser asks it.
+ *
+ * `refused` is the difference between "this video has no captions" and
+ * "youtube will not talk to this server". They are not the same message to the
+ * reader, so they are not the same error either.
+ */
+async function playerTracks(id: string): Promise<PlayerAnswer> {
   const clients: { name: string; version: string; id: number; ua?: string }[] = [
     { name: "WEB", version: "2.20240726.00.00", id: 1 },
     {
@@ -262,6 +270,7 @@ async function playerTracks(id: string): Promise<Track[] | null> {
       ua: "com.google.android.youtube/19.09.37 (Linux; U; Android 11) gzip",
     },
   ];
+  let refused = false;
   for (const client of clients) {
     try {
       const response = await fetch("https://www.youtube.com/youtubei/v1/player?prettyPrint=false", {
@@ -280,17 +289,23 @@ async function playerTracks(id: string): Promise<Track[] | null> {
         }),
         cache: "no-store",
       });
-      if (!response.ok) continue;
+      if (!response.ok) {
+        refused = true;
+        continue;
+      }
       const data = (await response.json()) as {
+        playabilityStatus?: { status?: string };
         captions?: { playerCaptionsTracklistRenderer?: { captionTracks?: Track[] } };
       };
+      const status = data.playabilityStatus?.status ?? "";
+      if (status && status !== "OK") refused = true;
       const tracks = data.captions?.playerCaptionsTracklistRenderer?.captionTracks ?? [];
-      if (tracks.length > 0) return tracks;
+      if (tracks.length > 0) return { tracks, refused: false };
     } catch {
-      // try the next client
+      refused = true;
     }
   }
-  return null;
+  return { tracks: [], refused };
 }
 
 /** The watch page, whose HTML carries the same track list when it is served. */
@@ -384,13 +399,23 @@ export async function fetchTranscript(id: string): Promise<Transcript> {
     if (fromProvider) return fromProvider;
   }
 
-  const tracks = (await playerTracks(id)) ?? (await pageTracks(id));
-  if (!tracks) {
+  const player = await playerTracks(id);
+  let tracks = player.tracks;
+  let refused = player.refused;
+  if (tracks.length === 0) {
+    const fromPage = await pageTracks(id);
+    if (fromPage) {
+      tracks = fromPage;
+      refused = false;
+    }
+  }
+
+  if (tracks.length === 0) {
     throw new NoTranscriptError({
-      reason: providerKey ? "no-captions" : "blocked",
-      detail: providerKey
-        ? "the transcript provider returned nothing for this video"
-        : "youtube refused the request with its bot check",
+      reason: refused ? "blocked" : "no-captions",
+      detail: refused
+        ? "youtube refused the request with its bot check"
+        : "this video has no caption tracks",
     });
   }
 
@@ -401,7 +426,12 @@ export async function fetchTranscript(id: string): Promise<Transcript> {
 
   const cues = await readCaption(track.baseUrl);
   if (cues.length === 0) {
-    throw new NoTranscriptError({ reason: "no-captions", detail: "caption track was empty" });
+    // A track that exists but answers with nothing is the same wall as a
+    // refused player: youtube served the list and then withheld the words.
+    throw new NoTranscriptError({
+      reason: "blocked",
+      detail: "the caption track answered with nothing",
+    });
   }
 
   const last = cues[cues.length - 1];
