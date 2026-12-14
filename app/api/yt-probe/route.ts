@@ -59,13 +59,13 @@ export async function GET(request: Request) {
     out.watch = {
       http: page.status,
       bytes: html.length,
-      tracks: m ? (JSON.parse(m[1]) as unknown[]).length : 0,
+      tracks: m ? (JSON.parse(m[1] ?? "[]") as unknown[]).length : 0,
       login: html.includes("LOGIN_REQUIRED"),
     };
     if (m) {
-      const tracks = JSON.parse(m[1]) as any[];
+      const tracks = JSON.parse(m[1] ?? "[]") as any[];
       out.watchLangs = tracks.slice(0, 5).map((t) => `${t.languageCode}${t.kind ? ":" + t.kind : ""}`);
-      const cap = await fetch(tracks[0].baseUrl + "&fmt=json3", {
+      const cap = await fetch(String(tracks[0]?.baseUrl ?? "") + "&fmt=json3", {
         headers: { "User-Agent": UA, "Accept-Language": "en" },
         cache: "no-store",
       });
