@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
 import { VideoIngest } from "@/components/VideoIngest";
 
@@ -21,13 +20,6 @@ export default function AddVideoPage() {
         متسجل قبل كده مش هيتكرر.
       </p>
       <VideoIngest />
-      <p className="ask__note">
-        لو حاجة مش راضية تشتغل،{" "}
-        <Link className="kk-link" href="/notifications">
-          صفحة الإشعارات
-        </Link>{" "}
-        فيها إعدادات الموقع.
-      </p>
     </section>
   );
 }

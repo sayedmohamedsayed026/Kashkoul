@@ -205,11 +205,6 @@ export function VideoIngest() {
         </button>
       </form>
 
-      <p className="ask__note">
-        الصق لينك فيديو من يوتيوب، وأنا أقرا الترجمة وأكتب المدخلة بنفس شكل الدفتر:
-        عنوان، ملخص، نقاط، مصطلحات، والفصول بتوقيتاتها.
-      </p>
-
       <div className="ask__result" aria-live="polite">
         {pending ? (
           <div className="video-add__pending">
