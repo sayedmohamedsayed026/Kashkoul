@@ -1262,7 +1262,7 @@ html[data-kk-theme="dark"] {
   height: 100%;
   padding: 0;
   border: 0;
-  background: rgba(8, 8, 9, 0.58);
+  background: rgba(8, 8, 9, 0.7);
   opacity: 0;
   transition: opacity 0.25s ease;
   cursor: pointer;

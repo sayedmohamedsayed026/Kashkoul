@@ -44,8 +44,16 @@ export function MobileMenu({ items }: { items: NavItem[] }) {
     const first = panel.current?.querySelector<HTMLElement>("a");
     first?.focus();
 
+    // Widening past the breakpoint brings the row back; the panel must not
+    // linger open behind a button that is no longer there.
+    const onResize = () => {
+      if (window.innerWidth > 780) setOpen(false);
+    };
+    window.addEventListener("resize", onResize);
+
     return () => {
       document.removeEventListener("keydown", onKey);
+      window.removeEventListener("resize", onResize);
       document.body.style.overflow = previous;
     };
   }, [open]);
