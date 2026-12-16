@@ -7,7 +7,7 @@ import { RelatedLinks } from "@/components/RelatedLinks";
 import { TagRow } from "@/components/TagRow";
 import { EntryOutline } from "@/components/EntryOutline";
 import { EntryProse } from "@/components/EntryProse";
-import { getEntry, getOutline } from "@/lib/entries";
+import { getEntryBundle } from "@/lib/entries";
 import { hostOf, longDate, shortDate } from "@/lib/format";
 import { solutionsForEntry } from "@/lib/related";
 import { OG_SIZE, SITE_URL } from "@/lib/site";
@@ -20,7 +20,7 @@ type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const entry = await getEntry(decodeURIComponent(slug));
+  const entry = (await getEntryBundle(decodeURIComponent(slug)))?.entry;
   if (!entry) return { title: "مدخلة مش موجودة" };
 
   const description =
@@ -59,10 +59,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function EntryPage({ params }: Props) {
   const { slug } = await params;
-  const entry = await getEntry(decodeURIComponent(slug));
-  if (!entry) notFound();
-
-  const outline = await getOutline(entry.id);
+  const bundle = await getEntryBundle(decodeURIComponent(slug));
+  if (!bundle) notFound();
+  const { entry, outline } = bundle;
   const hasParts = outline.lessons.length > 0;
   const relatedSolutions = solutionsForEntry(entry, await listSolutions());
   const url = `${SITE_URL}/n/${entry.slug}`;

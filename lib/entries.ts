@@ -1,4 +1,5 @@
 import seedRows from "@/content/seed-entries.json";
+import { cache } from "react";
 import {
   buildOutline,
   EMPTY_OUTLINE,
@@ -105,6 +106,45 @@ export async function listTags(): Promise<{ tag: string; count: number }[]> {
     .map(([tag, count]) => ({ tag, count }))
     .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
 }
+
+/**
+ * One entry and its parts in a single round trip.
+ *
+ * The page needs both, and it asks for them twice: once for the metadata and
+ * once for the render. Asking PostgREST for the parts embedded in the entry is
+ * one request instead of three, and React's cache() makes the second ask free
+ * inside the same request. This is what a title click was waiting on.
+ */
+export const getEntryBundle = cache(
+  async (slug: string): Promise<{ entry: Entry; outline: Outline } | null> => {
+    const supabase = supabaseReader();
+    if (!supabase) {
+      const entry = seedPublished().find((item) => item.slug === slug) ?? null;
+      return entry ? { entry, outline: EMPTY_OUTLINE } : null;
+    }
+
+    const { data, error } = await supabase
+      .from("entries")
+      .select(`${COLUMNS}, entry_nodes(${NODE_COLUMNS})`)
+      .eq("status", "published")
+      .eq("slug", slug)
+      .maybeSingle();
+
+    if (error) {
+      // Before 0003 has run the embed has nothing to point at; the entry itself
+      // is still readable, it just has no parts.
+      if (isMissingTable(error)) {
+        const entry = await getEntry(slug);
+        return entry ? { entry, outline: EMPTY_OUTLINE } : null;
+      }
+      throw new Error(`قراءة المدخلة فشلت: ${error.message}`);
+    }
+    if (!data) return null;
+
+    const row = data as unknown as EntryRow & { entry_nodes?: NodeRow[] };
+    return { entry: toEntry(row), outline: buildOutline(row.entry_nodes ?? []) };
+  },
+);
 
 /**
  * The parts of one entry: lessons, their topics, their subtopics.

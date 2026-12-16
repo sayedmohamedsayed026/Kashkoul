@@ -1378,3 +1378,96 @@ html[data-kk-theme="dark"] {
 .menu-btn--open {
   visibility: hidden;
 }
+
+/* ---------- skeletons ------------------------------------------------------
+   What a route shows while its data is in flight. The blocks are the page's
+   own geometry and the pulse is opacity only: this design has no gradients and
+   no shadows, and a shimmer would be the one place it suddenly did. */
+
+.sk-page {
+  padding-block: var(--kk-space-8);
+}
+
+.sk {
+  display: block;
+  background: var(--kk-block);
+  border-radius: var(--kk-radius-sm);
+  animation: kk-pulse 1.5s ease-in-out infinite;
+}
+
+.sk-row {
+  display: flex;
+  gap: var(--kk-space-2);
+  margin-block-end: var(--kk-space-4);
+}
+
+.sk--chip {
+  inline-size: 72px;
+  block-size: 22px;
+  border-radius: var(--kk-radius-full);
+}
+
+.sk--title {
+  block-size: 40px;
+  inline-size: min(70%, 520px);
+  border-radius: var(--kk-radius-md);
+  margin-block-end: var(--kk-space-3);
+}
+
+.sk--heading {
+  block-size: 28px;
+  inline-size: min(40%, 260px);
+  border-radius: var(--kk-radius-md);
+  margin-block-end: var(--kk-space-6);
+}
+
+.sk--meta {
+  block-size: 14px;
+  inline-size: min(45%, 320px);
+  margin-block-end: var(--kk-space-6);
+}
+
+.sk--line {
+  block-size: 14px;
+  border-radius: var(--kk-radius-sm);
+}
+
+.sk-stack {
+  display: grid;
+  gap: var(--kk-space-3);
+  margin-block-end: var(--kk-space-6);
+}
+
+.sk-chapters {
+  display: grid;
+  gap: var(--kk-space-2);
+}
+
+.sk--chapter {
+  block-size: 56px;
+  border-radius: var(--kk-radius-md);
+}
+
+.sk-item {
+  display: grid;
+  gap: var(--kk-space-2);
+  padding-block: var(--kk-space-5);
+  border-block-end: var(--kk-rule-width) solid var(--kk-rule);
+}
+
+@keyframes kk-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sk {
+    animation: none;
+    opacity: 0.7;
+  }
+}
