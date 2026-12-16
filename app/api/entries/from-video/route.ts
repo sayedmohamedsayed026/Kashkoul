@@ -4,7 +4,7 @@ import { hasModel, ModelBusyError, ModelError } from "@/lib/ask/model";
 import { envValue } from "@/lib/env";
 import { writeEntry } from "@/lib/entries-write";
 import { viewerFromRequest } from "@/lib/tracker-auth";
-import { summarizeVideo, SummaryError } from "@/lib/video-summary";
+import { measure, summarizeVideo, SummaryError, type DraftStats } from "@/lib/video-summary";
 import {
   clock,
   fetchMeta,
@@ -82,9 +82,9 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
-  let body: { url?: unknown };
+  let body: { url?: unknown; preview?: unknown; refresh?: unknown };
   try {
-    body = (await request.json()) as { url?: unknown };
+    body = (await request.json()) as { url?: unknown; preview?: unknown; refresh?: unknown };
   } catch {
     return Response.json({ kind: "error", message: "الطلب مش مفهوم." }, { status: 400 });
   }
@@ -112,6 +112,12 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
+  // `preview` answers with the draft and writes nothing: the way to look at a
+  // summary before it becomes an entry. `refresh` re-summarises a video that is
+  // already in the notebook and updates that entry instead of refusing.
+  const preview = body.preview === true;
+  const refresh = body.refresh === true;
+
   // Same video twice must not make two entries. The link is the identity: every
   // YouTube URL form carries the same eleven-character id, and that id is what
   // the entry's source_url was written with.
@@ -121,18 +127,22 @@ export async function POST(request: Request): Promise<Response> {
     .like("source_url", `%${id}%`)
     .limit(5);
 
+  let existingSlug: string | null = null;
   if (!existing.error) {
     const match = (existing.data ?? []).find((row) => {
       const stored = (row as { source_url?: string | null }).source_url ?? "";
       return parseVideoId(stored) === id;
     }) as { slug: string; title: string } | undefined;
     if (match) {
-      return Response.json({
-        kind: "exists",
-        slug: match.slug,
-        title: match.title,
-        url: `${site()}/n/${encodeURIComponent(match.slug)}`,
-      });
+      existingSlug = match.slug;
+      if (!refresh && !preview) {
+        return Response.json({
+          kind: "exists",
+          slug: match.slug,
+          title: match.title,
+          url: `${site()}/n/${encodeURIComponent(match.slug)}`,
+        });
+      }
     }
   }
 
@@ -186,9 +196,16 @@ export async function POST(request: Request): Promise<Response> {
     }
 
     const draft = await summarizeVideo(meta, transcript);
+    const stats: DraftStats = measure(draft.lessons as never);
+
+    if (preview) {
+      return Response.json({ kind: "preview", slug: draft.slug, title: draft.title, stats, draft });
+    }
 
     const written = await writeEntry(admin, {
-      slug: draft.slug,
+      // Refreshing keeps the address the entry already has, so every link to it
+      // keeps working.
+      slug: refresh && existingSlug ? existingSlug : draft.slug,
       title: draft.title,
       summary: draft.summary,
       takeaway: draft.takeaway,
@@ -213,6 +230,7 @@ export async function POST(request: Request): Promise<Response> {
       lessons: written.lessons,
       topics: written.topics,
       subtopics: written.subtopics,
+      stats,
       transcriptMinutes: transcript.durationSeconds
         ? Math.round(transcript.durationSeconds / 60)
         : null,

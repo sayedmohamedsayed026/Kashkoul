@@ -9,6 +9,12 @@ import type { InLesson } from "@/lib/entries-write";
  * few points that matter, the terms worth keeping, tags, one takeaway line, and
  * the video's own structure as lessons and topics. The voice is the notebook's
  * voice: Egyptian Arabic, one idea per sentence, no filler.
+ *
+ * The hard part is not the shape, it is the density. A model asked for "a body"
+ * happily writes one line per heading, and the page then reads as a table of
+ * contents with nothing under it. So the prompt states the minimums as
+ * requirements, and a draft that comes back thin is not accepted: it is asked
+ * for again, with the reason.
  */
 
 export type VideoDraft = {
@@ -20,6 +26,15 @@ export type VideoDraft = {
   tags: string[];
   takeaway: string;
   lessons: InLesson[];
+};
+
+export type DraftStats = {
+  lessons: number;
+  topics: number;
+  subtopics: number;
+  /** Average words in a topic's body: the number that decides "thin". */
+  topicWords: number;
+  lessonWords: number;
 };
 
 export class SummaryError extends Error {
@@ -35,16 +50,22 @@ const RULES = `انت بتكتب مدخلة واحدة في "كشكول"، دف�
 - بالمصري، مباشر وواضح، زي حد بيشرح لصاحبه. مش فصحى متكلفة ومش كلام تسويقي.
 - ممنوع تخترع أي معلومة مش في الترجمة. لو حاجة مش واضحة، سيبها.
 - رتّب المحتوى بنفس ترتيب الفيديو. استخدم التوقيتات اللي بين قوسين في الترجمة في عنوان كل فصل.
-- كل نقطة فكرة واحدة، قصيرة، تنفع تتقرا لوحدها.
-- المصطلحات إنجليزي زي ما هي في الفيديو، وشرحها بالمصري.
-- الـ tags إنجليزي صغير (security, database, devops).
+
+قواعد العمق — دي أهم حاجة:
+- ممنوع عنوان من غير شرح. كل فصل وكل موضوع لازم يكون فيه body مكتوب.
+- body لكل موضوع: من ٢ لـ ٤ جمل، فيهم التفاصيل الحقيقية من الفيديو: الأوامر، الأرقام، أسماء الأدوات، الأمثلة، والأخطاء اللي حصلت. جملة واحدة قصيرة معناها إن المدخلة فاشلة.
+- points: استخدمها لما الفيديو يعدّد حاجات (أوامر، خطوات، أسباب، أخطاء). من ٢ لـ ٥ نقاط، كل نقطة فكرة واحدة قصيرة.
+- subtopics: لو الموضوع فيه أكتر من فكرة فرعية، قسّمه لفرعيات، وكل فرعي ليه body من ٢ لـ ٣ جمل.
+- من ٨ لـ ١٤ فصل للفيديو اللي فوق الساعة، وكل فصل من ٣ لـ ٦ مواضيع. الفيديو القصير أقل.
+- المصطلحات إنجليزي زي ما هي في الفيديو، وشرحها بالمصري (من ٦ لـ ١٢ مصطلح).
+- الـ tags إنجليزي صغير (security, database, devops) ومن ٣ لـ ٦.
 
 رجّع JSON بس، من غير أي كلام قبله أو بعده ومن غير code fence، بالشكل ده بالظبط:
 {
   "slug": "latin-kebab-case-max-60",
   "title": "عنوان عربي واضح",
   "summary": "سطرين أو تلاتة: الفيديو بيعمل إيه، قد إيه طوله، والملخص متقسّم كام فصل.",
-  "points": ["أهم ٤ لـ ٦ أفكار في الفيديو"],
+  "points": ["أهم ٥ أو ٦ أفكار في الفيديو"],
   "terms": [{"term": "المصطلح", "meaning": "معناه في سطر"}],
   "tags": ["tag"],
   "takeaway": "اللي هيفتكره بعد شهر: جملة أو جملتين",
@@ -56,30 +77,32 @@ const RULES = `انت بتكتب مدخلة واحدة في "كشكول"، دف�
       "topics": [
         {
           "title": "الدرس 1.1: عنوان",
-          "body": "شرح الدرس في سطرين تلاتة.",
-          "points": [],
-          "subtopics": [{"title": "فرعي", "body": "شرح قصير"}]
+          "body": "شرح الدرس في تلات جمل، بالتفاصيل اللي في الفيديو.",
+          "points": ["نقطة", "نقطة"],
+          "subtopics": [{"title": "فرعي", "body": "شرح قصير، جملتين."}]
         }
       ]
     }
   ]
-}
+}`;
 
-حدود مهمة:
-- من ٦ لـ ١٤ فصل في lessons، حسب طول الفيديو ومحتواه. الفيديو القصير فصوله أقل.
-- كل فصل فيه من ٢ لـ ٦ مواضيع (topics).
-- الـ subtopics اختيارية: استخدمها بس لما الموضوع فيه أجزاء فعلًا. سيبها [] لو مش محتاجة.
-- body جملتين تلاتة كفاية، مش مقال.
-- العناوين عربي، والـ slug إنجليزي صغير بشرطات.`;
+/** One topic, at the depth every topic is expected to reach. */
+const STYLE_SAMPLE = `مثال على العمق المطلوب (من مدخلة موجودة، متنسخش محتواها):
+{"lessons":[{"title":"الفصل 2: المشكلة اللي RAG بيحلها (4:10 - 12:30)","body":"الفصل ده بيبني الحجة: الموديل مش ضعيف، هو بس معندوش داتا المشروع. الفيديو بيستخدم مثال شات بوت الموظفين، وبيوضح الفرق بين إن الموديل يعرف العام وإنه يعرف الشركة.","points":["الموديل بجاوب من اللي اتدرب عليه، مش من داتاك.","أي رقم مش في الـ prompt هو تخمين، حتى لو طلع صح."],"topics":[{"title":"الدرس 2.1: مثال الأيام","body":"واحد سأل الشات بوت كام يوم إجازة في السنة، فرد بـ ٢١ يوم حسب قانون العمل المصري. الشركة ممكن تدّي ٢٠ أو ٣٠. الرقم غلط مش لأن الموديل ضعيف، لكن لأن مفيش عنده داتا الشركة.","points":[],"subtopics":[]}]}]}`;
 
-/** One entry's worth of voice, so the model copies the register and not just the rules. */
-const STYLE_SAMPLE = `مثال على النبرة والشكل المطلوب (من مدخلة موجودة، متنسخش محتواها):
-{"title":"الفرق بين Authentication و Authorization","summary":"Authentication بتتحقق مين انت، وAuthorization بتحدد مسموح لك بإيه، والخلط بينهم بيسيب ثغرات.","points":["Authentication بيجاوب: مين انت. Authorization بيجاوب: مسموح لك بإيه.","فشل تسجيل الدخول لوحده مش بيقول نوع الهجوم. اللي بيقولك هو التوزيع."],"terms":[{"term":"Authorization","meaning":"تحديد الصلاحيات بعد ما نعرف انت مين."}],"tags":["security"],"takeaway":"قبل ما تسأل مين عملها، اسأل مسموح له بإيه.","lessons":[{"title":"الفصل 1: الفرق (0:00 - 4:10)","body":"الاتنين بيتقالوا وكأنهم حاجة واحدة، وده أصل أغلب الثغرات.","points":[],"topics":[{"title":"الدرس 1.1: التعريف","body":"Authentication هو التحقق من الهوية، والـ Authorization بيحدد الصلاحيات بعد كده.","points":[],"subtopics":[]}]}]}`;
+/** Said only when the first answer came back with headings and nothing under them. */
+const DEPTH_NOTE = `\n\nملاحظة على المحاولة اللي فاتت: الفصول طلعت عناوين من غير شرح كفاية. المطلوب body حقيقي لكل موضوع، من ٢ لـ ٤ جمل، فيه التفاصيل اللي في الفيديو مش وصف عام.`;
 
-/** How much transcript one request may carry, and how many tokens it may answer with. */
+/**
+ * How much transcript one request may carry, and how many tokens it may answer
+ * with. The first rung carries the whole video when it fits; the later ones cut
+ * the transcript and add the depth note, for a model that answered too thin or
+ * ran out of room.
+ */
 const LADDER = [
-  { chars: 26000, maxTokens: 7000 },
-  { chars: 14000, maxTokens: 5000 },
+  { chars: 45000, maxTokens: 8000, deep: false },
+  { chars: 26000, maxTokens: 8000, deep: true },
+  { chars: 15000, maxTokens: 6000, deep: true },
 ];
 
 /**
@@ -166,11 +189,48 @@ function extractJson(raw: string): Record<string, unknown> | null {
   }
 }
 
+export function measure(lessons: DraftNode[]): DraftStats {
+  let topics = 0;
+  let subtopics = 0;
+  let topicWords = 0;
+  let lessonWords = 0;
+  for (const lesson of lessons) {
+    lessonWords += lesson.body.split(/\s+/).filter(Boolean).length;
+    for (const topic of lesson.topics ?? []) {
+      topics += 1;
+      topicWords += topic.body.split(/\s+/).filter(Boolean).length;
+      subtopics += (topic.subtopics ?? []).length;
+    }
+  }
+  return {
+    lessons: lessons.length,
+    topics,
+    subtopics,
+    topicWords: topics > 0 ? topicWords / topics : 0,
+    lessonWords: lessons.length > 0 ? lessonWords / lessons.length : 0,
+  };
+}
+
+/**
+ * Thin is not a matter of taste: a body under about a dozen words is a label,
+ * not an explanation, and a page of labels is what he complained about.
+ */
+function tooThin(stats: DraftStats, minutes: number | null): boolean {
+  if (stats.lessons < 3) return true;
+  if (stats.topics === 0) return true;
+  if (stats.topicWords < 12) return true;
+  if (stats.lessonWords < 10) return true;
+  // A course-length video cut into three chapters is a sketch, not a summary.
+  if ((minutes ?? 0) >= 20 && stats.lessons < 6) return true;
+  return false;
+}
+
 function buildMessages(
   meta: VideoMeta,
   transcript: Transcript,
   duration: number | null,
   chars: number,
+  deep: boolean,
 ): Message[] {
   const facts = [
     `عنوان الفيديو: ${meta.title || "(مش معروف)"}`,
@@ -180,7 +240,7 @@ function buildMessages(
   ].join("\n");
 
   return [
-    { role: "system", content: `${RULES}\n\n${STYLE_SAMPLE}` },
+    { role: "system", content: `${RULES}${deep ? DEPTH_NOTE : ""}\n\n${STYLE_SAMPLE}` },
     {
       role: "user",
       content: `${facts}\n\nترجمة الفيديو (كل سطر بيبدأ بتوقيته):\n\n${fitTranscript(transcript.blocks, chars)}`,
@@ -189,23 +249,27 @@ function buildMessages(
 }
 
 /**
- * One call, with a smaller retry when the answer comes back cut off.
+ * One call, with a smaller retry when the answer comes back cut off or thin.
  *
- * A long video produces a lot of JSON, and a truncated object is worse than a
- * shorter one: the second attempt carries less transcript and asks for less
- * output, which is what makes it fit.
+ * A truncated object is worse than a shorter one, and a page of headings is
+ * worse than a smaller page with real explanations. Both are what the retry is
+ * for: less transcript, the same demand for depth.
  */
 export async function summarizeVideo(
   meta: VideoMeta,
   transcript: Transcript,
 ): Promise<VideoDraft> {
   const duration = meta.durationSeconds ?? transcript.durationSeconds;
+  const minutes = duration ? Math.round(duration / 60) : null;
   let lastError = "";
 
   for (const step of LADDER) {
     let raw: string;
     try {
-      raw = await complete(buildMessages(meta, transcript, duration, step.chars), step.maxTokens);
+      raw = await complete(
+        buildMessages(meta, transcript, duration, step.chars, step.deep),
+        step.maxTokens,
+      );
     } catch (error) {
       lastError = error instanceof Error ? error.message : "model failed";
       continue;
@@ -218,12 +282,18 @@ export async function summarizeVideo(
     }
 
     const lessons = nodes(parsed.lessons, 0);
-    const asLessons: InLesson[] = lessons;
     const title = clamp(parsed.title, 300);
     const summary = clamp(parsed.summary, 4000);
     const takeaway = clamp(parsed.takeaway, 4000);
     if (!title || !summary || !takeaway || lessons.length === 0) {
       lastError = "answer was missing a title, summary, takeaway or lessons";
+      continue;
+    }
+
+    const stats = measure(lessons);
+    if (tooThin(stats, minutes)) {
+      lastError = `answer was too thin (${stats.topics} topics, ${stats.topicWords.toFixed(1)} words each)`;
+      console.warn("from-video: thin draft", lastError);
       continue;
     }
 
@@ -249,7 +319,7 @@ export async function summarizeVideo(
       terms,
       tags: list(parsed.tags, 8, 40).map((tag) => tag.toLowerCase()),
       takeaway,
-      lessons: asLessons,
+      lessons: lessons as InLesson[],
     };
   }
 
