@@ -225,6 +225,9 @@ function tooThin(stats: DraftStats, minutes: number | null): boolean {
   // and so is a chapter with one topic under it.
   if ((minutes ?? 0) >= 20 && stats.lessons < 6) return true;
   if ((minutes ?? 0) >= 20 && stats.topics < stats.lessons * 2) return true;
+  // An hour-long course has steps inside steps; without any subtopic the page
+  // flattens the parts that actually needed splitting.
+  if ((minutes ?? 0) >= 60 && stats.subtopics < 3) return true;
   return false;
 }
 
