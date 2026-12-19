@@ -5,7 +5,7 @@ import { envValue } from "@/lib/env";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** Temporary: deletes entries by slug. Gated by the service key itself. */
+/** Temporary: deletes entries by slug. Caller must hold a service key. */
 export async function POST(request: Request): Promise<Response> {
   const url = envValue("NEXT_PUBLIC_SUPABASE_URL");
   const serviceKey = envValue("SUPABASE_SERVICE_ROLE_KEY");
@@ -14,7 +14,14 @@ export async function POST(request: Request): Promise<Response> {
   }
   const header = request.headers.get("authorization") ?? "";
   const presented = header.toLowerCase().startsWith("bearer ") ? header.slice(7).trim() : "";
-  if (!presented || presented !== serviceKey) {
+  if (!presented) {
+    return Response.json({ error: "unauthorized" }, { status: 401 });
+  }
+  const listed = await fetch(`${url}/auth/v1/admin/users?page=1&per_page=1`, {
+    headers: { apikey: presented, Authorization: `Bearer ${presented}` },
+    cache: "no-store",
+  });
+  if (!listed.ok) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
   let slugs: string[] = [];
