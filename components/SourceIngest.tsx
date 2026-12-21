@@ -157,7 +157,7 @@ function TextIngest({ kind }: { kind: "article" | "pdf" | "notes" }) {
             sourceUrl: string | null;
             total: number;
             chars: number;
-            regions: { index: number; text: string }[];
+            regions: { index: number; text: string; chapters?: string[] }[];
           }
         | Result
         | null;
@@ -176,21 +176,28 @@ function TextIngest({ kind }: { kind: "article" | "pdf" | "notes" }) {
       const lessons: unknown[] = [];
       for (const region of plan.regions) {
         setStage({ phase: "parts", done: region.index, total: plan.total, pages: plan.pages, chars: plan.chars });
-        const response = await fetch("/api/entries/from-source", {
-          method: "POST",
-          headers: json,
-          body: JSON.stringify({
-            mode: "region",
-            kind: plan.source,
-            title: plan.title,
-            index: region.index,
-            total: plan.total,
-            text: region.text,
-          }),
-        });
-        const part = (await response.json().catch(() => null)) as
-          | { kind: string; lessons?: unknown[]; message?: string }
-          | null;
+        let part: { kind: string; lessons?: unknown[]; message?: string } | null = null;
+        // The model account throttles per minute, so a part that comes back
+        // "busy" is waited for and asked again instead of ending the run.
+        for (let attempt = 0; attempt < 4; attempt += 1) {
+          const retry = await fetch("/api/entries/from-source", {
+            method: "POST",
+            headers: json,
+            body: JSON.stringify({
+              mode: "region",
+              kind: plan.source,
+              title: plan.title,
+              index: region.index,
+              total: plan.total,
+              text: region.text,
+              chapters: region.chapters ?? [],
+            }),
+          });
+          part = (await retry.json().catch(() => null)) as typeof part;
+          if (part && part.kind === "region" && Array.isArray(part.lessons)) break;
+          if (retry.status !== 503 || attempt === 3) break;
+          await new Promise((resolve) => setTimeout(resolve, (attempt + 1) * 15000));
+        }
         if (!part || part.kind !== "region" || !Array.isArray(part.lessons)) {
           setResult({ kind: "error", message: part?.message ?? "الجزء ده ماقدرتش أقراه، جرّب تاني." });
           return;

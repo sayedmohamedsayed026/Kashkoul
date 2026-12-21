@@ -438,7 +438,14 @@ export function planChapterRegions(text: string, perRegion = REGION_CHARS, maxRe
     }
   }
 
-  return capped.length > 0 ? capped : planRegions(text.length, perRegion, maxRegions);
+  // A region with no chapter of the book in it is not the book: it is the
+  // appendix, or an index that survived the cleaning. Reading it costs the same
+  // allowance as reading a chapter and adds nothing to the entry.
+  const withChapters = capped.filter((region) =>
+    chapters.some((chapter) => chapter.at >= region.from && chapter.at < region.to),
+  );
+
+  return withChapters.length > 0 ? withChapters : planRegions(text.length, perRegion, maxRegions);
 }
 
 /**
@@ -461,4 +468,11 @@ export function onceOnly(title: string, sourceName: string): string {
   });
   // "ملخص كتاب الكتاب" reads worse than either half of it.
   return collapsed.replace(/كتاب\s+الكتاب/g, "الكتاب").replace(/\s{2,}/g, " ").trim();
+}
+
+/** The book's own chapters that fall inside one region. */
+export function chaptersIn(text: string, region: Region): string[] {
+  return chapterHeads(text)
+    .filter((chapter) => chapter.at >= region.from && chapter.at < region.to)
+    .map((chapter) => chapter.title);
 }

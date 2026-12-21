@@ -1,7 +1,7 @@
 import { hasModel, ModelBusyError, ModelError } from "@/lib/ask/model";
 import { envValue } from "@/lib/env";
 import { writeEntry } from "@/lib/entries-write";
-import { cleanText, mergeLessons, planRegions, readRegion, sourceTypeFor } from "@/lib/long-source";
+import { chaptersIn, cleanText, mergeLessons, planChapterRegions, readRegion, sourceTypeFor } from "@/lib/long-source";
 import { ownerAccess } from "@/lib/owner";
 import { fetchArticle, readNotes, readPdf, SourceError } from "@/lib/source-text";
 import { summarizeHead, summarizeRegion, type SourceKind } from "@/lib/text-summary";
@@ -116,7 +116,7 @@ export async function POST(request: Request): Promise<Response> {
       // The contents pages, the foreword, the index and the running headers are
       // not chapters, and the allowance is the scarcest thing here.
       const cleaned = cleanText(source.text);
-      const regions = planRegions(cleaned.text.length);
+      const regions = planChapterRegions(cleaned.text);
       return Response.json({
         kind: "plan",
         source: source.kind,
@@ -129,6 +129,7 @@ export async function POST(request: Request): Promise<Response> {
         regions: regions.map((region) => ({
           index: region.index,
           text: readRegion(cleaned.text, region),
+          chapters: chaptersIn(cleaned.text, region),
         })),
       });
     }

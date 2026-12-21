@@ -133,12 +133,23 @@ export async function summarizeRegion(input: {
   text: string;
   index: number;
   total: number;
+  /** The source's own chapter names for this part, when it names them. */
+  chapters?: string[];
 }): Promise<RegionDraft> {
   const label = input.kind === "notes" ? "نوتس كتبها صاحب الدفتر" : input.kind === "pdf" ? "ملف PDF" : "مقال";
   const facts = [`نوع المصدر: ${label}`];
   if (input.title) facts.push(`عنوان المصدر: ${input.title}`);
   if (input.total > 1) {
     facts.push(`ده الجزء ${input.index + 1} من ${input.total} من المصدر، فاكتب فصول الجزء ده بس.`);
+  }
+  if (input.chapters && input.chapters.length > 0) {
+    facts.push(
+      [
+        `الفصول اللي في الجزء ده من المصدر نفسه، بالاسم والترتيب: ${input.chapters.join(" · ")}`,
+        "- استخدم الأسماء دي هي عناوين الفصول زي ما هي، بنفس الترتيب، ومن غير تغيير في الصياغة.",
+        "- ممنوع تعمل فصول جديدة مش في القائمة دي، وممنوع تقسم الفصل الواحد لأكتر من فصل: التفاصيل تحت الفصل تبقى مواضيع جواه.",
+      ].join("\n"),
+    );
   }
 
   let lastError = "";
