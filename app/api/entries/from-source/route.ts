@@ -1,7 +1,7 @@
 import { hasModel, ModelBusyError, ModelError } from "@/lib/ask/model";
 import { envValue } from "@/lib/env";
 import { writeEntry } from "@/lib/entries-write";
-import { chaptersIn, cleanText, mergeLessons, planChapterRegions, readRegion, sourceTypeFor } from "@/lib/long-source";
+import { chaptersIn, cleanText, mergeLessons, onceOnly, planChapterRegions, readRegion, sourceTypeFor } from "@/lib/long-source";
 import { ownerAccess } from "@/lib/owner";
 import { fetchArticle, readNotes, readPdf, SourceError } from "@/lib/source-text";
 import { summarizeHead, summarizeRegion, type SourceKind } from "@/lib/text-summary";
@@ -149,6 +149,9 @@ export async function POST(request: Request): Promise<Response> {
         text,
         index,
         total,
+        chapters: Array.isArray(payload.chapters)
+          ? payload.chapters.filter((item): item is string => typeof item === "string").slice(0, 12)
+          : [],
       });
       return Response.json({ kind: "region", index, lessons: draft.lessons, stats: draft.stats });
     }
@@ -178,7 +181,7 @@ export async function POST(request: Request): Promise<Response> {
 
     const written = await writeEntry(gate.db, {
       slug,
-      title: head.title,
+      title: onceOnly(head.title, sourceTitle),
       summary: head.summary,
       takeaway: head.takeaway,
       status: "published",
