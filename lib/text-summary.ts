@@ -3,27 +3,33 @@ import type { InLesson } from "./entries-write";
 import {
   clamp,
   extractJson,
-  fitTranscript,
   latinSlug,
   list,
   measure,
   nodes,
   SummaryError,
+  type DraftNode,
   type DraftStats,
 } from "./video-summary";
 
 /**
- * Turning text into one entry.
+ * Turning a document into one entry.
  *
- * Same shape, same voice, same depth rule as the video page — the only
- * difference is where the words came from. A text source has headings, not
- * timecodes, so chapters are named without them; notes he wrote himself keep
- * his own wording instead of being rewritten.
+ * Same shape, same voice as the video page — the only difference is where the
+ * words came from. A written source has headings, not timecodes, so chapters
+ * are named without them.
+ *
+ * The work is done one region at a time, because a book is far more text than
+ * one request can carry. Each region is read on its own and comes back as the
+ * chapters that region contains; the last call writes the entry's own title,
+ * summary, points, terms and tags from the whole set of chapters. That is what
+ * lets a seventeen-chapter book come out as seventeen chapters instead of the
+ * first four.
  */
 
 export type SourceKind = "article" | "pdf" | "notes";
 
-export type SourceDraft = {
+export type HeadDraft = {
   slug: string;
   title: string;
   summary: string;
@@ -31,46 +37,49 @@ export type SourceDraft = {
   terms: { term: string; meaning: string }[];
   tags: string[];
   takeaway: string;
-  lessons: InLesson[];
-  stats: DraftStats;
+  sourceType: string;
 };
 
+export type RegionDraft = { lessons: DraftNode[]; stats: DraftStats };
+
+/**
+ * The rules every text entry is written by.
+ *
+ * The language rule is his: a concept keeps the name the source gave it. The
+ * depth rules are the ones the page needs to not read as a table of contents.
+ */
 const RULES = `انت بتكتب مدخلة واحدة في "كشكول"، دفتر تعلّم بالمصري. مصدرك الوحيد هو النص اللي تحت.
 
-قواعد الكتابة:
-- بالمصري، مباشر وواضح، زي حد بيشرح لصاحبه. مش فصحى متكلفة ومش كلام تسويقي.
-- ممنوع تخترع أي معلومة مش في النص. لو حاجة مش واضحة، سيبها.
-- رتّب المحتوى بنفس ترتيب النص، والفصول من عناوين المصدر نفسه.
-- ممنوع أي توقيتات (0:00 مثلاً): المصدر ده مكتوب مش فيديو.
+قواعد اللغة — دي مهمة:
+- الشرح كله بالمصري، مباشر وواضح، زي حد بيشرح لصاحبه.
+- أسماء المفاهيم والمصطلحات التقنية وعناوين الكتب والمنتجات تفضل إنجليزي زي ما هي في المصدر بالحرف. Clean Code تفضل Clean Code، وممنوع تكتب ترجمتها العربية بدلها في العنوان ولا في الشرح. لو المصدر حط الترجمة بين قوسين، حطها زي ما هو.
+- أسماء الأدوات والأوامر والملفات والأكواد زي ما هي.
+
+قواعد التغطية:
+- الفصول من عناوين المصدر نفسه، وبنفس ترتيبه.
+- كل جزء من النص بيتقرا لوحده، وبتطلع منه الفصول اللي فيه: من فصل لـ ٦ فصول للجزء الواحد حسب حجمه. ممنوع تقف عند عدد فصول ثابت، وممنوع تختصر كتاب كامل في أربع فصول.
+- لو الجزء ده بيتكلم عن موضوع واحد بس، فصل واحد كفاية.
 
 قواعد العمق — دي أهم حاجة:
 - ممنوع عنوان من غير شرح. كل فصل وكل موضوع لازم يكون فيه body مكتوب.
-- body لكل موضوع: من ٢ لـ ٤ جمل، فيهم التفاصيل الحقيقية: أسماء الأدوات، الأرقام، الأمثلة، والأخطاء.
-- points: استخدمها لما النص يعدّد حاجات (خطوات، أسباب، أخطاء). من ٢ لـ ٥ نقاط.
+- body لكل موضوع: من ٣ لـ ٦ جمل، يعني من ٤٠ لـ ٩٠ كلمة، فيهم التفاصيل الحقيقية اللي في النص: أسماء الأدوات، الأرقام، الأمثلة، والقواعد اللي بيقولها.
+- points: من ٢ لـ ٤ نقاط لكل موضوع لما النص بيعدّد حاجات (قواعد، خطوات، أسباب، أخطاء).
 - subtopics: لو الموضوع فيه أكتر من فكرة فرعية، قسّمه، وكل فرعي ليه body من ٢ لـ ٣ جمل.
-- من ٤ لـ ١٠ فصول، وكل فصل من ٢ لـ ٥ مواضيع.
-- المصطلحات إنجليزي زي ما هي في النص، وشرحها بالمصري (من ٤ لـ ١٠ مصطلحات).
-- الـ tags إنجليزي صغير (security, database, devops) ومن ٣ لـ ٦.
+- ممنوع أي توقيتات (0:00 مثلاً): المصدر ده مكتوب مش فيديو.
+- من غير أرقام في عناوين الفصول والمواضيع، الصفحة بتحطها لوحدها.
 
 رجّع JSON بس، من غير أي كلام قبله أو بعده ومن غير code fence، بالشكل ده بالظبط:
 {
-  "slug": "latin-kebab-case-max-60",
-  "title": "عنوان عربي واضح",
-  "summary": "سطرين أو تلاتة عن المصدر وملخصه",
-  "points": ["أهم ٤ أو ٦ أفكار"],
-  "terms": [{"term": "المصطلح", "meaning": "معناه في سطر"}],
-  "tags": ["tag"],
-  "takeaway": "اللي هيفتكره بعد شهر: جملة أو جملتين",
   "lessons": [
     {
-      "title": "عنوان الفصل",
-      "body": "شرح الفصل في سطرين تلاتة.",
+      "title": "عنوان الفصل زي ما هو في المصدر",
+      "body": "شرح الفصل في ٣ لـ ٥ جمل.",
       "points": ["نقطة قصيرة"],
       "topics": [
         {
           "title": "عنوان الموضوع",
-          "body": "شرح الموضوع في تلات جمل بالتفاصيل.",
-          "points": ["نقطة"],
+          "body": "شرح الموضوع في ٣ لـ ٦ جمل بالتفاصيل اللي في النص.",
+          "points": ["نقطة", "نقطة"],
           "subtopics": [{"title": "فرعي", "body": "شرح قصير، جملتين."}]
         }
       ]
@@ -82,67 +91,66 @@ const NOTES_NOTE = `
 
 المصدر ده نوتس كتبها صاحب الدفتر بنفسه. القاعدة الأولى: احترم كلامه.
 - استخدم جمله وأسلوبه زي ما هو في الـ body، ونظّمه بس: عناوين، وتقسيم، وترتيب.
-- ممنوع تعيد صياغة فكرة كتبها، وممنوع تضيف شرح من عندك.
-- لو النوتس فيها عناوين، خليها هي الفصول. لو مفيهاش، قسّمها على الأفكار اللي فيها.
-- الـ summary والـ takeaway هما الحاجتين الوحيدتين اللي تكتبهم بأسلوبك، ومن غير أي معلومة زيادة.`;
+- ممنوع تعيد صياغة فكرة كتبها، وممنوع تضيف شرح من عندك.`;
 
+/** Said only when a region came back as headings with nothing under them. */
 const DEEP_NOTE = `
 
-ملاحظة على المحاولة اللي فاتت: الفصول طلعت عناوين من غير شرح كفاية. المطلوب body حقيقي لكل موضوع من ٢ لـ ٤ جمل فيه تفاصيل النص، و٢ مواضيع على الأقل في كل فصل.`;
+ملاحظة على المحاولة اللي فاتت: الفصول طلعت عناوين من غير شرح كفاية. المطلوب body حقيقي لكل موضوع من ٣ لـ ٦ جمل (٤٠ لـ ٩٠ كلمة) فيه تفاصيل النص، و٢ مواضيع على الأقل في كل فصل، ونقطتين على الأقل لكل موضوع فيه تفاصيل.`;
 
-const LADDER = [
-  { chars: 45000, maxTokens: 8000, deep: false },
-  { chars: 24000, maxTokens: 8000, deep: true },
-  { chars: 14000, maxTokens: 6000, deep: true },
-];
+const HEAD_RULES = `انت بتكتب مدخلة واحدة في "كشكول"، دفتر تعلّم بالمصري، من كتاب أو مقال. تحت عندك فصول المدخلة اللي اتكتبت من المصدر كله، وكل فصل فيه عنوانه وأول سطر من شرحه.
 
-function tooThinText(stats: DraftStats, minLessons: number): boolean {
-  if (stats.lessons < minLessons) return true;
-  if (stats.topics === 0) return true;
-  if (stats.topicWords < 12) return true;
-  if (stats.lessonWords < 10) return true;
-  return false;
-}
+قواعد اللغة:
+- العنوان والملخص والنقاط بالمصري، لكن أسماء المفاهيم والمصطلحات وعناوين الكتب والمنتجات تفضل إنجليزي زي ما هي. Clean Code تفضل Clean Code في العنوان وفي الشرح، وممنوع تكتب "كود نظيف" بدلها.
+- المصطلحات (terms) إنجليزي زي ما هي في المصدر، وشرحها بالمصري في سطر.
+- الـ tags إنجليزي صغير (clean-code, testing, refactoring) ومن ٤ لـ ٨.
 
-function buildMessages(
-  kind: SourceKind,
-  title: string,
-  text: string,
-  chars: number,
-  deep: boolean,
-): Message[] {
-  const label = kind === "notes" ? "نوتس كتبها صاحب الدفتر" : kind === "pdf" ? "ملف PDF" : "مقال";
-  const facts = [`نوع المصدر: ${label}`];
-  if (title) facts.push(`عنوان المصدر: ${title}`);
+قواعد المحتوى:
+- العنوان: عنوان المدخلة، وفيه عنوان المصدر بالإنجليزي زي ما هو، وبعده وصف قصير بالمصري. مثال: "Clean Code: قواعد كتابة كود بيتقرا".
+- الملخص: من ٣ لـ ٥ أسطر: المصدر بيتكلم عن إيه، وبيتقسّم إزاي، والمحاور الكبيرة اللي فيه كلها.
+- points: من ٦ لـ ١٠ أفكار أساسية من المصدر كله، مش من فصل واحد.
+- terms: من ٨ لـ ١٦ مصطلح من المصدر.
+- takeaway: اللي هيفتكره بعد شهر، جملة أو جملتين.
+- source_type: نوع المصدر: book للكتاب، course للكورس، article للمقال.
+- slug: لاتيني بحروف صغيرة وبينهم شرطات، من غير عربي.
 
-  return [
-    {
-      role: "system",
-      content: `${RULES}${kind === "notes" ? NOTES_NOTE : ""}${deep ? DEEP_NOTE : ""}`,
-    },
-    {
-      role: "user",
-      content: `${facts.join("\n")}\n\nالنص:\n\n${fitTranscript(text, chars)}`,
-    },
-  ];
-}
+رجّع JSON بس، من غير أي كلام قبله أو بعده ومن غير code fence، بالشكل ده بالظبط:
+{
+  "slug": "latin-kebab-case-max-60",
+  "title": "عنوان المدخلة",
+  "summary": "الملخص",
+  "points": ["فكرة"],
+  "terms": [{"term": "Term", "meaning": "معناه في سطر"}],
+  "tags": ["tag"],
+  "takeaway": "الجملة اللي هيفتكرها",
+  "source_type": "book"
+}`;
 
-export async function summarizeSource(input: {
+/** A region's chapters, or the reason it could not be read. */
+export async function summarizeRegion(input: {
   kind: SourceKind;
   title: string;
   text: string;
-  fallbackSlug: string;
-}): Promise<SourceDraft> {
-  const minLessons = input.kind === "notes" ? 2 : 3;
-  let lastError = "";
+  index: number;
+  total: number;
+}): Promise<RegionDraft> {
+  const label = input.kind === "notes" ? "نوتس كتبها صاحب الدفتر" : input.kind === "pdf" ? "ملف PDF" : "مقال";
+  const facts = [`نوع المصدر: ${label}`];
+  if (input.title) facts.push(`عنوان المصدر: ${input.title}`);
+  if (input.total > 1) {
+    facts.push(`ده الجزء ${input.index + 1} من ${input.total} من المصدر، فاكتب فصول الجزء ده بس.`);
+  }
 
-  for (const step of LADDER) {
+  let lastError = "";
+  for (const deep of [false, true]) {
+    const messages: Message[] = [
+      { role: "system", content: `${RULES}${input.kind === "notes" ? NOTES_NOTE : ""}${deep ? DEEP_NOTE : ""}` },
+      { role: "user", content: `${facts.join("\n")}\n\nالنص:\n\n${input.text}` },
+    ];
+
     let raw: string;
     try {
-      raw = await complete(
-        buildMessages(input.kind, input.title, input.text, step.chars, step.deep),
-        step.maxTokens,
-      );
+      raw = await complete(messages, 3500);
     } catch (error) {
       lastError = error instanceof Error ? error.message : "model failed";
       continue;
@@ -154,18 +162,86 @@ export async function summarizeSource(input: {
       continue;
     }
 
-    const lessons = nodes(parsed.lessons, 0);
-    const title = clamp(parsed.title, 300);
-    const summary = clamp(parsed.summary, 4000);
-    const takeaway = clamp(parsed.takeaway, 4000);
-    if (!title || !summary || !takeaway || lessons.length === 0) {
-      lastError = "answer was missing a title, summary, takeaway or lessons";
+    const lessons = nodes(parsed.lessons, 0).map((lesson) => ({
+      ...lesson,
+      topics: (lesson.topics ?? []).map((topic) => ({ ...topic, subtopics: topic.subtopics ?? [] })),
+    }));
+    if (lessons.length === 0) {
+      lastError = "answer had no chapters";
       continue;
     }
 
     const stats = measure(lessons);
-    if (tooThinText(stats, minLessons)) {
+    // Thin is not a matter of taste: a body of one line is a label, and a page
+    // of labels is exactly what he complained about.
+    const thin = stats.topics === 0 || stats.topicWords < 20 || stats.topics < Math.min(2, stats.lessons);
+    if (thin && !deep) {
       lastError = `answer was too thin (${stats.topics} topics, ${stats.topicWords.toFixed(1)} words each)`;
+      console.warn(`from-source: region ${input.index} thin, asking again`, lastError);
+      continue;
+    }
+    if (thin) console.warn(`from-source: region ${input.index} still thin`, lastError);
+
+    return { lessons: lessons as InLesson[], stats };
+  }
+
+  throw new SummaryError(lastError || "the model did not return a usable chapter list");
+}
+
+/** The entry's own title, summary and terms, from the chapters it ended up with. */
+export async function summarizeHead(input: {
+  kind: SourceKind;
+  title: string;
+  pages: number;
+  lessons: DraftNode[];
+  excerpt: string;
+}): Promise<HeadDraft> {
+  const outline = input.lessons
+    .map((lesson, i) => {
+      const gist = lesson.body.replace(/\s+/g, " ").slice(0, 220);
+      return `${i + 1}. ${lesson.title} — ${gist}`;
+    })
+    .join("\n");
+
+  const facts = [
+    `نوع المصدر: ${input.kind === "pdf" ? "ملف PDF" : input.kind === "article" ? "مقال" : "نوتس"}`,
+    input.title ? `عنوان المصدر زي ما هو في الملف: ${input.title}` : "",
+    input.pages > 0 ? `عدد صفحات المصدر: ${input.pages}` : "",
+    `عدد الفصول اللي طلعت من المصدر: ${input.lessons.length}`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  const messages: Message[] = [
+    { role: "system", content: HEAD_RULES },
+    {
+      role: "user",
+      content: `${facts}\n\nفصول المدخلة:\n${outline}\n\nأول النص من المصدر:\n\n${input.excerpt.slice(0, 4000)}`,
+    },
+  ];
+
+  let lastError = "";
+  for (const deep of [false, true]) {
+    let raw: string;
+    try {
+      raw = await complete(messages, 1600);
+    } catch (error) {
+      lastError = error instanceof Error ? error.message : "model failed";
+      continue;
+    }
+
+    const parsed = extractJson(raw);
+    if (!parsed) {
+      lastError = "answer was not JSON";
+      continue;
+    }
+
+    const title = clamp(parsed.title, 300);
+    const summary = clamp(parsed.summary, 4000);
+    const takeaway = clamp(parsed.takeaway, 4000);
+    if (!title || !summary || !takeaway) {
+      lastError = "answer was missing a title, summary or takeaway";
+      if (deep) continue;
       continue;
     }
 
@@ -184,17 +260,16 @@ export async function summarizeSource(input: {
       : [];
 
     return {
-      slug: latinSlug(parsed.slug, input.fallbackSlug),
+      slug: latinSlug(parsed.slug, "entry"),
       title,
       summary,
-      points: list(parsed.points, 8, 400),
+      points: list(parsed.points, 10, 400),
       terms,
       tags: list(parsed.tags, 8, 40).map((tag) => tag.toLowerCase()),
       takeaway,
-      lessons: lessons as InLesson[],
-      stats,
+      sourceType: typeof parsed.source_type === "string" ? parsed.source_type : "",
     };
   }
 
-  throw new SummaryError(lastError || "the model did not return a usable entry");
+  throw new SummaryError(lastError || "the model did not return a usable entry header");
 }

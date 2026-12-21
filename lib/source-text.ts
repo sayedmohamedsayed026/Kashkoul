@@ -17,10 +17,19 @@ export class SourceError extends Error {
   }
 }
 
-/** Long enough for a real article, short enough for one model call. */
 const MAX_HTML = 3_000_000;
-const MAX_TEXT = 60_000;
-const MAX_PDF_BYTES = 15_000_000;
+const MAX_PDF_BYTES = 25_000_000;
+/**
+ * The whole source is kept, not its first slice.
+ *
+ * This used to cut every source at 60,000 characters, which is 5% of a
+ * 462-page book: the summary then covered the first chapter and a half and
+ * stopped. What decides how much of a long source is read now is the reader in
+ * lib/long-source.ts, which covers all of it in regions instead of throwing
+ * the end away. The number below is only a guard against a file so large it
+ * would not fit in memory.
+ */
+const MAX_TEXT = 3_000_000;
 
 const USER_AGENT =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0 Safari/537.36";
@@ -127,7 +136,7 @@ export type PdfText = { title: string; text: string; pages: number };
 export async function readPdf(file: File): Promise<PdfText> {
   const buffer = new Uint8Array(await file.arrayBuffer());
   if (buffer.byteLength === 0) throw new SourceError("الملف فاضي.", 400);
-  if (buffer.byteLength > MAX_PDF_BYTES) throw new SourceError("الملف أكبر من ١٥ ميجا.", 413);
+  if (buffer.byteLength > MAX_PDF_BYTES) throw new SourceError("الملف أكبر من ٢٥ ميجا.", 413);
 
   const { extractText, getDocumentProxy } = await import("unpdf");
   let pages: string[];
@@ -145,8 +154,11 @@ export async function readPdf(file: File): Promise<PdfText> {
     .join("\n\n")
     .replace(/[ \t]+/g, " ")
     .replace(/\n{3,}/g, "\n\n")
-    .trim()
-    .slice(0, MAX_TEXT);
+    .trim();
+
+  if (text.length > MAX_TEXT) {
+    throw new SourceError("الملف أكبر من إنه يتقرا كله. قسّمه لجزئين وارفع كل جزء لوحده.", 413);
+  }
 
   if (text.length < 300) {
     throw new SourceError(
@@ -162,7 +174,10 @@ export async function readPdf(file: File): Promise<PdfText> {
 
 /** His own notes: no fetching, no stripping, just a size guard. */
 export function readNotes(text: string, title: string): { title: string; text: string } {
-  const body = text.replace(/\r\n/g, "\n").trim().slice(0, MAX_TEXT);
+  const body = text.replace(/\r\n/g, "\n").trim();
+  if (body.length > MAX_TEXT) {
+    throw new SourceError("النوتس أطول من إنها تتقرا كلها. قسّمها لجزئين.", 413);
+  }
   if (body.length < 200) {
     throw new SourceError("النوتس قصيرة جدًا — محتاج على الأقل كام سطر أقدر أشتغل منه.", 400);
   }

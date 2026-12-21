@@ -74,6 +74,15 @@ const COPY: Record<"article" | "pdf" | "notes", { intro: string; cta: string; wa
   },
 };
 
+/** What the page is doing, in the order it does it. */
+type Stage = {
+  phase: "reading" | "parts" | "merging";
+  done: number;
+  total: number;
+  pages?: number;
+  chars?: number;
+};
+
 /** Article, PDF or notes: one form, one route, one result. */
 function TextIngest({ kind }: { kind: "article" | "pdf" | "notes" }) {
   const owner = useOwner();
@@ -82,6 +91,7 @@ function TextIngest({ kind }: { kind: "article" | "pdf" | "notes" }) {
   const [notes, setNotes] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [pending, setPending] = useState(false);
+  const [stage, setStage] = useState<Stage | null>(null);
   const [result, setResult] = useState<Result | null>(null);
   const session = owner.session;
 
@@ -109,23 +119,27 @@ function TextIngest({ kind }: { kind: "article" | "pdf" | "notes" }) {
 
     setPending(true);
     setResult(null);
+    setStage({ phase: "reading", done: 0, total: 0 });
     try {
-      let response: Response;
+      const token = session.access_token;
+      const auth = { Authorization: `Bearer ${token}` };
+      const json = { ...auth, "Content-Type": "application/json" };
+
+      // 1. Read the source once and learn how many parts it comes to. A book is
+      // far more text than one request can carry, so the page asks first.
+      let planResponse: Response;
       if (kind === "pdf" && file) {
         const form = new FormData();
         form.append("file", file);
-        response = await fetch("/api/entries/from-source", {
+        planResponse = await fetch("/api/entries/from-source", {
           method: "POST",
-          headers: { Authorization: `Bearer ${session.access_token}` },
+          headers: auth,
           body: form,
         });
       } else {
-        response = await fetch("/api/entries/from-source", {
+        planResponse = await fetch("/api/entries/from-source", {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${session.access_token}`,
-          },
+          headers: json,
           body: JSON.stringify(
             kind === "article"
               ? { kind: "article", url: url.trim() }
@@ -134,13 +148,80 @@ function TextIngest({ kind }: { kind: "article" | "pdf" | "notes" }) {
         });
       }
 
-      const data = (await response.json().catch(() => null)) as Result | null;
-      if (!data) {
+      const plan = (await planResponse.json().catch(() => null)) as
+        | {
+            kind: "plan";
+            source: string;
+            title: string;
+            pages: number;
+            sourceUrl: string | null;
+            total: number;
+            chars: number;
+            regions: { index: number; text: string }[];
+          }
+        | Result
+        | null;
+      if (!plan) {
         setResult({ kind: "error", message: "مفيش رد من السيرفر، جرّب تاني." });
         return;
       }
-      setResult(data);
-      if (data.kind === "created") {
+      if (plan.kind !== "plan") {
+        setResult(plan as Result);
+        return;
+      }
+
+      // 2. One part at a time, so every request stays short and the whole
+      // document gets read instead of its first slice.
+      setStage({ phase: "parts", done: 0, total: plan.total, pages: plan.pages, chars: plan.chars });
+      const lessons: unknown[] = [];
+      for (const region of plan.regions) {
+        setStage({ phase: "parts", done: region.index, total: plan.total, pages: plan.pages, chars: plan.chars });
+        const response = await fetch("/api/entries/from-source", {
+          method: "POST",
+          headers: json,
+          body: JSON.stringify({
+            mode: "region",
+            kind: plan.source,
+            title: plan.title,
+            index: region.index,
+            total: plan.total,
+            text: region.text,
+          }),
+        });
+        const part = (await response.json().catch(() => null)) as
+          | { kind: string; lessons?: unknown[]; message?: string }
+          | null;
+        if (!part || part.kind !== "region" || !Array.isArray(part.lessons)) {
+          setResult({ kind: "error", message: part?.message ?? "الجزء ده ماقدرتش أقراه، جرّب تاني." });
+          return;
+        }
+        lessons.push(...part.lessons);
+        setStage({ phase: "parts", done: region.index + 1, total: plan.total, pages: plan.pages, chars: plan.chars });
+      }
+
+      // 3. The entry itself, written from every part.
+      setStage({ phase: "merging", done: plan.total, total: plan.total, pages: plan.pages, chars: plan.chars });
+      const done = await fetch("/api/entries/from-source", {
+        method: "POST",
+        headers: json,
+        body: JSON.stringify({
+          mode: "finish",
+          kind: plan.source,
+          title: plan.title,
+          pages: plan.pages,
+          sourceUrl: plan.sourceUrl,
+          excerpt: plan.regions[0]?.text ?? "",
+          lessons,
+        }),
+      });
+
+      const created = (await done.json().catch(() => null)) as Result | null;
+      if (!created) {
+        setResult({ kind: "error", message: "مفيش رد من السيرفر، جرّب تاني." });
+        return;
+      }
+      setResult(created);
+      if (created.kind === "created") {
         setUrl("");
         setNotes("");
         setTitle("");
@@ -150,6 +231,7 @@ function TextIngest({ kind }: { kind: "article" | "pdf" | "notes" }) {
       setResult({ kind: "error", message: "الاتصال قطع وأنا بلخّص، جرّب تاني." });
     } finally {
       setPending(false);
+      setStage(null);
     }
   }
 
@@ -205,8 +287,55 @@ function TextIngest({ kind }: { kind: "article" | "pdf" | "notes" }) {
         </button>
       </div>
 
+      {pending && stage ? <IngestProgress stage={stage} waiting={copy.waiting} /> : null}
+
       {result ? <IngestResult result={result} /> : null}
     </form>
+  );
+}
+
+/**
+ * Where the run has got to.
+ *
+ * A book takes minutes, not seconds, so the page says what it is doing at each
+ * step: the source was split into this many parts, this is the part being read
+ * now, and this is the merge at the end.
+ */
+function IngestProgress({ stage, waiting }: { stage: Stage; waiting: string }) {
+  const order: Record<Stage["phase"], number> = { reading: 0, parts: 1, merging: 2 };
+  const current = order[stage.phase];
+  const reading = Math.min(stage.done + (stage.phase === "parts" ? 1 : 0), stage.total || 1);
+  const pct = stage.total > 0 ? Math.round((stage.done / stage.total) * 100) : 0;
+
+  const labels = [
+    stage.pages && stage.pages > 1 ? `قراءة المصدر: ${stage.pages} صفحة` : "قراءة المصدر",
+    stage.total > 1 ? `تلخيص الجزء ${reading} من ${stage.total}` : "تلخيص النص",
+    "ربط الأجزاء وكتابة المدخلة",
+  ];
+
+  return (
+    <div className="ask__draft" aria-live="polite">
+      <h3>{waiting}</h3>
+      <ol style={{ margin: "0 0 10px", paddingInlineStart: 20, lineHeight: 1.9 }}>
+        {labels.map((label, i) => (
+          <li
+            key={label}
+            style={{ opacity: i < current ? 0.6 : i === current ? 1 : 0.4, fontWeight: i === current ? 600 : 400 }}
+          >
+            {i < current ? "✓ " : ""}
+            {label}
+          </li>
+        ))}
+      </ol>
+      <div style={{ height: 6, borderRadius: 999, background: "rgba(127,127,127,.25)", overflow: "hidden" }}>
+        <div style={{ height: "100%", width: `${pct}%`, background: "currentColor", transition: "width .3s" }} />
+      </div>
+      {stage.chars && stage.total > 1 ? (
+        <p className="kk-meta" style={{ marginTop: 8 }}>
+          المصدر {stage.chars.toLocaleString("en-US")} حرف، بيتقرا على {stage.total} أجزاء.
+        </p>
+      ) : null}
+    </div>
   );
 }
 
