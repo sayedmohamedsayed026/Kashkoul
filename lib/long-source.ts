@@ -230,7 +230,31 @@ export function mergeLessons(parts: DraftNode[], cap = 60): DraftNode[] {
     }
   }
 
-  return merged.slice(0, cap);
+  // A region can come back with seven headings and two topics under them: the
+  // model splitting where the book does not. A chapter that carries less than
+  // two topics is folded into the chapter before it as one more topic, so the
+  // page shows the book's chapters and not the model's paragraph breaks.
+  const folded: DraftNode[] = [];
+  for (const lesson of merged) {
+    const previous = folded[folded.length - 1];
+    const topics = lesson.topics ?? [];
+    if (previous && topics.length < 2 && lesson.body.trim().length > 0) {
+      const have = new Set((previous.topics ?? []).map((topic) => key(topic.title)));
+      if (!have.has(key(lesson.title))) {
+        previous.topics = [
+          ...(previous.topics ?? []),
+          { title: lesson.title, body: lesson.body, points: lesson.points, subtopics: [] },
+        ];
+      }
+      for (const point of lesson.points) {
+        if (!previous.points.includes(point)) previous.points.push(point);
+      }
+      continue;
+    }
+    folded.push(lesson);
+  }
+
+  return folded.slice(0, cap);
 }
 
 export type SourceKindName = "article" | "pdf" | "notes";
@@ -335,4 +359,106 @@ export function cleanText(text: string): Cleaning {
   }
 
   return { text: kept.join("\n"), removed };
+}
+
+/**
+ * The book's own chapters, where the book says where they are.
+ *
+ * A region boundary is a character count; a chapter boundary is what the
+ * reader is actually reading. Cutting at character counts split chapters in
+ * half and made two regions describe the same chapter under different words,
+ * which is how a 17-chapter book came out as 32 chapters. When the source
+ * names its chapters, regions are built from them instead.
+ */
+const CHAPTER_LINE = /^\s*(?:\d{1,3}\s+)?(?:Chapter|CHAPTER|Part|PART)\s+([0-9]{1,3}|[IVX]{1,5})\b\s*[:.\-–]?\s*(.{0,80})$/;
+
+export type Chapter = { title: string; at: number };
+
+export function chapterHeads(text: string): Chapter[] {
+  const found: Chapter[] = [];
+  const seen = new Set<string>();
+  let at = 0;
+  for (const line of text.split("\n")) {
+    const match = line.match(CHAPTER_LINE);
+    if (match) {
+      const number = match[1].toUpperCase();
+      const name = match[2].trim().replace(/[.\s]+$/, "");
+      // The same chapter is printed at the top of every one of its pages: the
+      // first time is where the chapter starts.
+      if (!seen.has(number)) {
+        seen.add(number);
+        found.push({ title: name ? `${number} ${name}` : `Chapter ${number}`, at });
+      }
+    }
+    at += line.length + 1;
+  }
+  return found;
+}
+
+/**
+ * Regions that follow the chapters: every chapter is read whole, and a region
+ * holds one chapter or a few neighbours, never half of one and half of another.
+ */
+export function planChapterRegions(text: string, perRegion = REGION_CHARS, maxRegions = MAX_REGIONS): Region[] {
+  const chapters = chapterHeads(text);
+  if (chapters.length < 3) return planRegions(text.length, perRegion, maxRegions);
+
+  const target = Math.max(perRegion, Math.ceil(text.length / maxRegions));
+  const spans = chapters.map((chapter, i) => ({
+    from: chapter.at,
+    to: chapters[i + 1]?.at ?? text.length,
+  }));
+
+  const regions: Region[] = [];
+  let current: { from: number; to: number } | null = null;
+  for (const span of spans) {
+    if (!current) current = { ...span };
+    else if (current.to - current.from < target) current.to = span.to;
+    else {
+      regions.push({ index: regions.length, from: current.from, to: current.to });
+      current = { ...span };
+    }
+  }
+  if (current) regions.push({ index: regions.length, from: current.from, to: current.to });
+
+  // One chapter can be enormous - an appendix of listings, say. A region that
+  // big is read as one, and the tail of the book then loses its detail, so it
+  // is split again at paragraph boundaries.
+  const capped: Region[] = [];
+  for (const region of regions) {
+    const size = region.to - region.from;
+    const parts = size > target * 1.6 ? Math.ceil(size / (target * 1.2)) : 1;
+    if (parts === 1) {
+      capped.push({ index: capped.length, from: region.from, to: region.to });
+      continue;
+    }
+    const step = Math.ceil(size / parts);
+    for (let from = region.from; from < region.to; from += step) {
+      capped.push({ index: capped.length, from, to: Math.min(region.to, from + step) });
+    }
+  }
+
+  return capped.length > 0 ? capped : planRegions(text.length, perRegion, maxRegions);
+}
+
+/**
+ * The book's name, once.
+ *
+ * The header call is told to mention the source name a single time and still
+ * sometimes writes "Clean Code: ملخص كتاب Clean Code". A title is the one
+ * thing on the page a reader sees before anything else, so the second mention
+ * is folded into "الكتاب" rather than left to the prompt.
+ */
+export function onceOnly(title: string, sourceName: string): string {
+  const name = sourceName.trim();
+  if (name.length < 3) return title;
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const pattern = new RegExp(escaped, "gi");
+  let seen = 0;
+  const collapsed = title.replace(pattern, (match) => {
+    seen += 1;
+    return seen === 1 ? match : "الكتاب";
+  });
+  // "ملخص كتاب الكتاب" reads worse than either half of it.
+  return collapsed.replace(/كتاب\s+الكتاب/g, "الكتاب").replace(/\s{2,}/g, " ").trim();
 }
