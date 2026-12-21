@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { JsonLd } from "@/components/JsonLd";
+import { EntryAdmin } from "@/components/owner/EntryAdmin";
 import { RelatedLinks } from "@/components/RelatedLinks";
 import { TagRow } from "@/components/TagRow";
 import { EntryOutline } from "@/components/EntryOutline";
@@ -94,6 +95,22 @@ export default async function EntryPage({ params }: Props) {
   return (
     <article className="page" style={{ paddingBlockStart: "var(--kk-space-8)" }}>
       <JsonLd data={jsonLd} />
+      {/* Only the owner sees this: a reader gets the page exactly as it was. */}
+      <EntryAdmin
+        entry={{
+          id: entry.id,
+          slug: entry.slug,
+          title: entry.title,
+          summary: entry.summary,
+          takeaway: entry.takeaway,
+          tags: entry.tags,
+          points: entry.points,
+          status: "published",
+          published_at: entry.publishedAt,
+          created_at: entry.publishedAt,
+          parts: outline.lessonCount + outline.topicCount + outline.subtopicCount,
+        }}
+      />
       <div className="kk-sheet">
         <div className="kk-margin-col">
           <time className="kk-meta" dateTime={entry.publishedAt}>

@@ -1471,3 +1471,112 @@ html[data-kk-theme="dark"] {
     opacity: 0.7;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Owner tools: the bar on an entry, the editor, and the drafts page.
+   None of this is rendered for a reader — the components return nothing until
+   there is a session — so these rules only ever style the owner's own view.
+--------------------------------------------------------------------------- */
+
+.owner-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--kk-space-2);
+  flex-wrap: wrap;
+  border: var(--kk-rule-width) dashed var(--kk-rule-strong);
+  border-radius: var(--kk-radius-sm);
+  padding: var(--kk-space-2) var(--kk-space-3);
+  margin-block: 0 var(--kk-space-4);
+}
+.owner-bar__label {
+  font-family: var(--kk-font-ar);
+  font-size: var(--kk-meta);
+  line-height: var(--kk-meta-leading);
+  color: var(--kk-ink-soft);
+  margin-inline-end: auto;
+}
+.owner-actions {
+  display: flex;
+  gap: var(--kk-space-2);
+  flex-wrap: wrap;
+}
+.owner-edit {
+  display: grid;
+  gap: var(--kk-space-3);
+  background: var(--kk-paper-sunk);
+  border: var(--kk-rule-width) solid var(--kk-rule);
+  border-radius: var(--kk-radius-md);
+  padding: var(--kk-space-4);
+  margin-block: var(--kk-space-4);
+}
+.owner-edit label {
+  display: grid;
+  gap: var(--kk-space-1);
+  font-size: var(--kk-small);
+  line-height: var(--kk-small-leading);
+}
+.owner-edit .ask__input {
+  width: 100%;
+  font-family: var(--kk-font-ar);
+}
+.drafts-page {
+  padding-block-end: var(--kk-space-16);
+}
+.drafts__head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--kk-space-3);
+  margin: var(--kk-space-8) 0 var(--kk-space-4);
+  font-size: var(--kk-h3);
+  line-height: var(--kk-h3-leading);
+}
+.drafts__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--kk-space-4);
+}
+.draft {
+  border: var(--kk-rule-width) solid var(--kk-rule);
+  border-radius: var(--kk-radius-lg);
+  padding: var(--kk-space-5);
+  display: grid;
+  gap: var(--kk-space-3);
+}
+.draft__head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--kk-space-3);
+  flex-wrap: wrap;
+}
+.draft__title {
+  margin: 0;
+  font-size: var(--kk-h3);
+  line-height: var(--kk-h3-leading);
+  font-weight: 600;
+}
+.draft__summary {
+  margin: 0;
+  color: var(--kk-ink-soft);
+  font-size: var(--kk-small);
+  line-height: var(--kk-small-leading);
+}
+.draft__facts {
+  display: flex;
+  gap: var(--kk-space-3);
+  flex-wrap: wrap;
+  margin: 0;
+}
+.entry-hit {
+  margin: 0 0 var(--kk-space-2);
+  font-size: var(--kk-small);
+  line-height: var(--kk-small-leading);
+  color: var(--kk-margin-ink);
+}
+.search__count {
+  margin: 0 0 var(--kk-space-4);
+  font-size: var(--kk-small);
+  line-height: var(--kk-small-leading);
+  color: var(--kk-ink-soft);
+}

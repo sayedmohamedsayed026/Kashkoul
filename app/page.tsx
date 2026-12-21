@@ -3,9 +3,9 @@ import type { Metadata } from "next";
 import { AskBox } from "@/components/AskBox";
 import { EntrySearch } from "@/components/EntrySearch";
 import { NoteRow } from "@/components/NoteRow";
-import { listPublished } from "@/lib/entries";
+import { listPartsByEntry, listPublished } from "@/lib/entries";
 import { hasModel } from "@/lib/ask/model";
-import { countTags, filterEntries } from "@/lib/search";
+import { countTags, resultCount, searchEntries } from "@/lib/search";
 
 export const dynamic = "force-dynamic";
 
@@ -29,8 +29,11 @@ export default async function HomePage({ searchParams }: Props) {
   const q = (params.q ?? "").trim();
   const tag = (params.tag ?? "").trim();
 
-  const all = await listPublished();
-  const results = filterEntries(all, { q, tag });
+  const all = await listPublished(500);
+  // The words a reader remembers are as often inside a chapter as in the title,
+  // so a search reads the parts too. No search, no extra query.
+  const parts = q ? await listPartsByEntry(all.map((entry) => entry.id)) : undefined;
+  const hits = searchEntries(all, { q, tag }, parts);
   const filtering = Boolean(q || tag);
 
   return (
@@ -38,7 +41,7 @@ export default async function HomePage({ searchParams }: Props) {
       <section className="page hero">
         <h1>اللي بتعلمه، مكتوب.</h1>
         <p>
-          كل حاجة بتعلمها بتتحوّل لمدخلة واحدة بنفس الشكل: نقاط، مصطلحات، والكود
+          كل حاجة بتتعلمها بتتحوّل لمدخلة واحدة بنفس الشكل: نقاط، مصطلحات، والكود
           لو فيه. مش أرشيف، ده اللي لسه فاكره.
         </p>
         <EntrySearch q={q} tag={tag} tags={countTags(all)} />
@@ -49,10 +52,18 @@ export default async function HomePage({ searchParams }: Props) {
       <section className="page" aria-labelledby="entries">
         <div className="section-head">
           <h2 id="entries">{filtering ? "النتايج" : "أحدث المدخلات"}</h2>
-          <span className="section-count">{String(results.length).padStart(2, "0")}</span>
+          <span className="section-count">{String(hits.length).padStart(2, "0")}</span>
         </div>
 
-        {results.length === 0 ? (
+        {filtering ? (
+          <p className="search__count">
+            {resultCount(hits.length)}
+            {q ? ` فيها «${q}»` : ""}
+            {tag ? ` في #${tag}` : ""}
+          </p>
+        ) : null}
+
+        {hits.length === 0 ? (
           <p className="empty-note">
             {filtering ? (
               <>
@@ -70,8 +81,8 @@ export default async function HomePage({ searchParams }: Props) {
           </p>
         ) : (
           <ul className="index">
-            {results.map((entry) => (
-              <NoteRow key={entry.id} entry={entry} />
+            {hits.map((hit) => (
+              <NoteRow key={hit.entry.id} entry={hit.entry} hit={hit.part} />
             ))}
           </ul>
         )}

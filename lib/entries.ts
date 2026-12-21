@@ -9,6 +9,7 @@ import {
   type Outline,
 } from "./entry-tree";
 import { supabaseReader } from "./supabase";
+import type { PartsByEntry, SearchPart } from "./search";
 import type { Entry, EntryRow, Term } from "./types";
 
 const COLUMNS =
@@ -169,4 +170,47 @@ export async function getOutline(entryId: string): Promise<Outline> {
   }
 
   return buildOutline((data ?? []) as NodeRow[]);
+}
+
+/**
+ * The parts of many entries at once, for search.
+ *
+ * Search has to see inside the chapters — their titles, their bodies and their
+ * bullets — and one query for every entry on the page is still one query.
+ */
+export async function listPartsByEntry(entryIds: string[]): Promise<PartsByEntry> {
+  const map: PartsByEntry = new Map();
+  if (entryIds.length === 0) return map;
+  const supabase = supabaseReader();
+  if (!supabase) return map;
+
+  const { data, error } = await supabase
+    .from("entry_nodes")
+    .select("entry_id, kind, title, body, points")
+    .in("entry_id", entryIds);
+
+  if (error) {
+    if (isMissingTable(error)) return map;
+    throw new Error(`قراءة أجزاء المدخلات فشلت: ${error.message}`);
+  }
+
+  type PartRow = {
+    entry_id: string;
+    kind: SearchPart["kind"];
+    title: string | null;
+    body: string | null;
+    points: string[] | null;
+  };
+
+  for (const row of (data ?? []) as PartRow[]) {
+    const list = map.get(row.entry_id) ?? [];
+    list.push({
+      kind: row.kind,
+      title: row.title ?? "",
+      body: row.body ?? "",
+      points: Array.isArray(row.points) ? row.points : [],
+    });
+    map.set(row.entry_id, list);
+  }
+  return map;
 }

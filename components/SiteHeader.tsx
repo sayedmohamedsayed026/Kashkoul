@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { DraftsLink } from "./owner/DraftsLink";
 import { MobileMenu, type NavItem } from "./MobileMenu";
 import { ThemeToggle } from "./ThemeToggle";
 import { Wordmark } from "./Wordmark";
@@ -45,6 +46,8 @@ export function SiteHeader() {
                 {item.label}
               </Link>
             ))}
+            {/* Appears only when the owner is signed in. */}
+            <DraftsLink />
           </nav>
 
           {/* The two things you press without reading stay in the bar. */}

@@ -42,7 +42,7 @@ export function EntrySearch({ q, tag, tags }: Props) {
           type="search"
           name="q"
           defaultValue={q}
-          placeholder="دوّر على كلمة، مصطلح، أو تاج"
+          placeholder="دوّر على أي كلمة، حتى جوه الفصول"
           aria-label="بحث في المدخلات"
         />
         {tag ? <input type="hidden" name="tag" value={tag} /> : null}

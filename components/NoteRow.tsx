@@ -3,8 +3,19 @@ import { shortDate } from "@/lib/format";
 import type { Entry } from "@/lib/types";
 import { TagRow } from "./TagRow";
 
-/** One card of the index: meta row, title, summary, the line to remember. */
-export function NoteRow({ entry }: { entry: Entry }) {
+/**
+ * One card of the index: meta row, title, summary, the line to remember.
+ *
+ * `hit` is set when a search found the words inside a chapter rather than in
+ * the card itself: it says which part, so the result does not look wrong.
+ */
+export function NoteRow({
+  entry,
+  hit,
+}: {
+  entry: Entry;
+  hit?: { label: string; title: string } | null;
+}) {
   return (
     <li>
       <article className="kk-sheet">
@@ -18,6 +29,12 @@ export function NoteRow({ entry }: { entry: Entry }) {
         <h2 className="entry-title">
           <Link href={`/n/${entry.slug}`}>{entry.title}</Link>
         </h2>
+
+        {hit ? (
+          <p className="entry-hit">
+            لقيتها جوه {hit.label}: {hit.title}
+          </p>
+        ) : null}
 
         <div className="kk-ruled">
           <p className="summary">{entry.summary}</p>

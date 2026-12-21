@@ -30,3 +30,15 @@ export function supabaseReader(): SupabaseClient | null {
 export function hasSupabase(): boolean {
   return Boolean(envValue("NEXT_PUBLIC_SUPABASE_URL") && envValue("NEXT_PUBLIC_SUPABASE_ANON_KEY"));
 }
+
+/**
+ * The writer. The service role bypasses row level security, so this client is
+ * only ever built inside a route that has already proven the caller is the
+ * owner — never on a page a reader can reach.
+ */
+export function supabaseAdmin(): SupabaseClient | null {
+  const url = envValue("NEXT_PUBLIC_SUPABASE_URL");
+  const key = envValue("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !key) return null;
+  return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+}
