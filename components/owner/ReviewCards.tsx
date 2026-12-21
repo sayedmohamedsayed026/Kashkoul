@@ -33,7 +33,7 @@ export function ReviewCards() {
 
   const load = useCallback(async () => {
     if (!session) return;
-    const response = await ownerFetch(session, { method: "GET" });
+    const response = await ownerFetch(session, { method: "GET" }, "/api/entries/review");
     if (!response.ok) {
       setError(response.status === 401 ? "الجلسة انتهت، ادخل تاني." : "مش قادر أجيب كروت النهاردة.");
       return;
@@ -54,7 +54,8 @@ export function ReviewCards() {
   if (error) return <p className="empty-note">{error}</p>;
   if (!data) return <p className="empty-note">بجيب كروت النهاردة…</p>;
 
-  const card = data.deck[index];
+  const deck = Array.isArray(data.deck) ? data.deck : [];
+  const card = deck[index];
 
   async function answer(result: "known" | "forgotten") {
     if (!session || !card || busy) return;
@@ -62,7 +63,7 @@ export function ReviewCards() {
     const response = await ownerFetch(session, {
       method: "POST",
       body: JSON.stringify({ slug: card.slug, result }),
-    });
+    }, "/api/entries/review");
     setBusy(false);
     if (!response.ok) {
       setError("مش قادر أسجّل الإجابة، جرّب تاني.");
@@ -104,7 +105,7 @@ export function ReviewCards() {
     <div className="review">
       <div className="review__bar">
         <span className="kk-meta">
-          {index + 1} من {data.deck.length}
+          {index + 1} من {deck.length}
         </span>
         <span className="kk-meta">
           فاكره {tally.known} · نسيته {tally.forgotten}

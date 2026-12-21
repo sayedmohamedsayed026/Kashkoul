@@ -63,9 +63,17 @@ export function useOwner(): Owner {
   return { ready, session, email: session?.user.email ?? null, signIn, signOut };
 }
 
-/** Every owner call carries the session token; the route checks it before it writes. */
-export async function ownerFetch(session: Session, init: RequestInit): Promise<Response> {
-  return fetch("/api/entries/admin", {
+/**
+ * Every owner call carries the session token; the route checks it before it
+ * writes. `path` picks which owner route: entries by default, review for the
+ * daily cards.
+ */
+export async function ownerFetch(
+  session: Session,
+  init: RequestInit,
+  path = "/api/entries/admin",
+): Promise<Response> {
+  return fetch(path, {
     ...init,
     cache: "no-store",
     headers: {
