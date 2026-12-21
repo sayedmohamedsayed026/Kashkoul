@@ -250,3 +250,89 @@ export function sourceTypeFor(kind: SourceKindName, pages: number, said: unknown
   }
   return "other";
 }
+
+/**
+ * The parts of a book that are not the book.
+ *
+ * A 460-page PDF spends real tokens on its contents pages, its foreword, its
+ * index and on the title of the book repeated at the top of every page. None of
+ * that becomes a chapter, and the account's allowance is the scarcest thing in
+ * this pipeline, so it is removed before the text is cut into regions.
+ *
+ * What is removed is named, and what is removed is counted, so a book whose
+ * chapters went missing can be told apart from a book that had nothing to
+ * remove. Chapter text is never touched: a section is only dropped when its
+ * heading is one of the ones below, and a heading only counts when it stands on
+ * its own line.
+ */
+const MATTER = /^(?:contents|table of contents|copyright|dedication|praise for|foreword|preface|acknowledg(?:e)?ments?|references|bibliography|index|about the author|colophon|half[- ]title|title page|also by)\b/i;
+const CAPTION = /^(?:figure|table|listing|example|chart|diagram|شكل|جدول)\s*[\dA-Z٠-٩]/i;
+
+export type Cleaning = {
+  text: string;
+  removed: { matter: number; captions: number; headers: number; contents: number };
+};
+
+export function cleanText(text: string): Cleaning {
+  const removed = { matter: 0, captions: 0, headers: 0, contents: 0 };
+  const lines = text.split("\n");
+
+  // A running header is a line the book prints on every page: short, and the
+  // same words again and again. Counting first, deciding second.
+  const seen = new Map<string, number>();
+  for (const line of lines) {
+    const key = line.trim();
+    if (key.length < 3 || key.length > 80) continue;
+    seen.set(key, (seen.get(key) ?? 0) + 1);
+  }
+  const repeated = new Set(
+    [...seen.entries()].filter(([line, count]) => count >= 8 && !/^\d+$/.test(line)).map(([line]) => line),
+  );
+
+  const kept: string[] = [];
+  let skipping = false;
+
+  for (const raw of lines) {
+    const line = raw.trim();
+
+    // A contents page: dot leaders, or a heading that opens one.
+    if (DOT_LEADER.test(line)) {
+      removed.contents += 1;
+      continue;
+    }
+    if (/^(?:contents|table of contents)$/i.test(line)) {
+      skipping = true;
+      removed.matter += 1;
+      continue;
+    }
+
+    // A chapter heading ends any front or back matter that was being skipped.
+    if (skipping) {
+      if (looksLikeHeading(line) && !MATTER.test(line)) skipping = false;
+      else {
+        removed.matter += 1;
+        continue;
+      }
+    }
+
+    if (MATTER.test(line) && looksLikeHeading(line)) {
+      skipping = true;
+      removed.matter += 1;
+      continue;
+    }
+
+    if (CAPTION.test(line) && line.length < 160) {
+      removed.captions += 1;
+      continue;
+    }
+
+    if (repeated.has(line)) {
+      removed.headers += 1;
+      continue;
+    }
+
+    kept.push(raw);
+  }
+
+  return { text: kept.join("\n"), removed };
+}
