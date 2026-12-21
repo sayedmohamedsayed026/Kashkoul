@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { DraftsLink } from "./owner/DraftsLink";
+import { OwnerLinks } from "./owner/OwnerLinks";
 import { MobileMenu, type NavItem } from "./MobileMenu";
 import { ThemeToggle } from "./ThemeToggle";
 import { Wordmark } from "./Wordmark";
@@ -9,7 +9,7 @@ import { Wordmark } from "./Wordmark";
 const NAV: NavItem[] = [
   { href: "/", label: "المدخلات" },
   { href: "/solutions", label: "حلول" },
-  { href: "/add", label: "ضيف فيديو" },
+  { href: "/add", label: "ضيف مدخلة" },
   { href: "/tracker", label: "التراكر" },
   { href: "/about", label: "عن الدفتر" },
 ];
@@ -47,7 +47,7 @@ export function SiteHeader() {
               </Link>
             ))}
             {/* Appears only when the owner is signed in. */}
-            <DraftsLink />
+            <OwnerLinks />
           </nav>
 
           {/* The two things you press without reading stay in the bar. */}

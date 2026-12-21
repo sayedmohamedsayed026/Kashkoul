@@ -113,7 +113,7 @@ const LADDER = [
  * course and call it the whole thing. Taking every nth block keeps the whole
  * timeline and loses detail evenly instead.
  */
-function fitTranscript(blocks: string, chars: number): string {
+export function fitTranscript(blocks: string, chars: number): string {
   if (blocks.length <= chars) return blocks;
   const lines = blocks.split("\n");
   const keep = Math.max(1, Math.floor((chars / blocks.length) * lines.length));
@@ -126,11 +126,11 @@ function fitTranscript(blocks: string, chars: number): string {
   return picked.join("\n");
 }
 
-function clamp(value: unknown, limit: number): string {
+export function clamp(value: unknown, limit: number): string {
   return typeof value === "string" ? value.trim().slice(0, limit) : "";
 }
 
-function list(value: unknown, limit = 40, each = 400): string[] {
+export function list(value: unknown, limit = 40, each = 400): string[] {
   if (!Array.isArray(value)) return [];
   return value
     .filter((item): item is string => typeof item === "string" && item.trim().length > 0)
@@ -138,7 +138,7 @@ function list(value: unknown, limit = 40, each = 400): string[] {
     .slice(0, limit);
 }
 
-type DraftNode = {
+export type DraftNode = {
   title: string;
   body: string;
   points: string[];
@@ -146,7 +146,7 @@ type DraftNode = {
   subtopics?: DraftNode[];
 };
 
-function nodes(value: unknown, depth: number): DraftNode[] {
+export function nodes(value: unknown, depth: number): DraftNode[] {
   if (!Array.isArray(value)) return [];
   const max = depth === 0 ? 16 : 8;
   const built: DraftNode[] = [];
@@ -167,7 +167,7 @@ function nodes(value: unknown, depth: number): DraftNode[] {
   return built;
 }
 
-function latinSlug(value: unknown, fallback: string): string {
+export function latinSlug(value: unknown, fallback: string): string {
   const raw = typeof value === "string" ? value.toLowerCase().trim() : "";
   const slug = raw
     .replace(/[^a-z0-9]+/g, "-")
@@ -177,7 +177,7 @@ function latinSlug(value: unknown, fallback: string): string {
 }
 
 /** The model answers in prose around the JSON often enough to be worth handling. */
-function extractJson(raw: string): Record<string, unknown> | null {
+export function extractJson(raw: string): Record<string, unknown> | null {
   const body = raw.replace(/```json|```/g, "").trim();
   const start = body.indexOf("{");
   const end = body.lastIndexOf("}");
@@ -216,7 +216,7 @@ export function measure(lessons: DraftNode[]): DraftStats {
  * Thin is not a matter of taste: a body under about a dozen words is a label,
  * not an explanation, and a page of labels is what he complained about.
  */
-function tooThin(stats: DraftStats, minutes: number | null): boolean {
+export function tooThin(stats: DraftStats, minutes: number | null): boolean {
   if (stats.lessons < 3) return true;
   if (stats.topics === 0) return true;
   if (stats.topicWords < 12) return true;

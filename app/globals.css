@@ -1580,3 +1580,100 @@ html[data-kk-theme="dark"] {
   line-height: var(--kk-small-leading);
   color: var(--kk-ink-soft);
 }
+
+/* ---- review cards -------------------------------------------------------- */
+
+.review-page {
+  padding-block-end: var(--kk-space-16);
+}
+.review {
+  display: grid;
+  gap: var(--kk-space-4);
+  max-width: 46rem;
+}
+.review__bar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--kk-space-4);
+  border-block-end: var(--kk-rule-width) solid var(--kk-rule);
+  padding-block-end: var(--kk-space-2);
+}
+.review__card {
+  background: var(--kk-paper-sunk);
+  border: var(--kk-rule-width) solid var(--kk-rule);
+  border-radius: var(--kk-radius-lg);
+  padding: var(--kk-space-6);
+  display: grid;
+  gap: var(--kk-space-4);
+  justify-items: start;
+}
+.review__label {
+  font-family: var(--kk-font-ar);
+  font-size: var(--kk-meta);
+  line-height: var(--kk-meta-leading);
+  color: var(--kk-margin-ink);
+  border: var(--kk-rule-width) solid var(--kk-margin);
+  border-radius: var(--kk-radius-full);
+  padding: 2px var(--kk-space-3);
+}
+.review__prompt {
+  margin: 0;
+  font-size: var(--kk-h2);
+  line-height: var(--kk-h2-leading);
+  font-weight: 600;
+}
+.review__answer {
+  display: grid;
+  gap: var(--kk-space-3);
+  border-block-start: var(--kk-rule-width) solid var(--kk-rule);
+  padding-block-start: var(--kk-space-4);
+  width: 100%;
+}
+.review__answer p {
+  margin: 0;
+}
+.review__source {
+  font-size: var(--kk-small);
+  line-height: var(--kk-small-leading);
+  color: var(--kk-ink-soft);
+}
+.review__done {
+  border: var(--kk-rule-width) dashed var(--kk-rule-strong);
+  border-radius: var(--kk-radius-lg);
+  padding: var(--kk-space-6);
+  display: grid;
+  gap: var(--kk-space-3);
+}
+.review__done-title {
+  margin: 0;
+  font-size: var(--kk-h3);
+  line-height: var(--kk-h3-leading);
+  font-weight: 600;
+}
+.review__done-line {
+  margin: 0;
+  color: var(--kk-ink-soft);
+}
+
+/* ---- four ways in -------------------------------------------------------- */
+
+.ingest {
+  display: grid;
+  gap: var(--kk-space-5);
+  max-width: 46rem;
+}
+.ingest__tabs {
+  display: flex;
+  gap: var(--kk-space-2);
+  flex-wrap: wrap;
+}
+.ingest__form {
+  display: grid;
+  gap: var(--kk-space-3);
+}
+.ingest__notes {
+  font-family: var(--kk-font-ar);
+  resize: vertical;
+  min-height: 12rem;
+}
