@@ -1,5 +1,4 @@
 import { complete, type Message } from "./ask/model";
-import type { InLesson } from "./entries-write";
 import {
   clamp,
   extractJson,
@@ -193,7 +192,7 @@ export async function summarizeRegion(input: {
     }
     if (thin) console.warn(`from-source: region ${input.index} still thin`, lastError);
 
-    return { lessons: lessons as InLesson[], stats };
+    return { lessons: lessons as DraftNode[], stats };
   }
 
   throw new SummaryError(lastError || "the model did not return a usable chapter list");

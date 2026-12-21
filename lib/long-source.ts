@@ -381,8 +381,8 @@ export function chapterHeads(text: string): Chapter[] {
   for (const line of text.split("\n")) {
     const match = line.match(CHAPTER_LINE);
     if (match) {
-      const number = match[1].toUpperCase();
-      const name = match[2].trim().replace(/[.\s]+$/, "");
+      const number = (match[1] ?? "").toUpperCase();
+      const name = (match[2] ?? "").trim().replace(/[.\s]+$/, "");
       // The same chapter is printed at the top of every one of its pages: the
       // first time is where the chapter starts.
       if (!seen.has(number)) {

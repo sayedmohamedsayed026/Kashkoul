@@ -74,6 +74,9 @@ const COPY: Record<"article" | "pdf" | "notes", { intro: string; cta: string; wa
   },
 };
 
+/** One part's answer from the route. */
+type PartAnswer = { kind: string; lessons?: unknown[]; message?: string };
+
 /** What the page is doing, in the order it does it. */
 type Stage = {
   phase: "reading" | "parts" | "merging";
@@ -176,7 +179,7 @@ function TextIngest({ kind }: { kind: "article" | "pdf" | "notes" }) {
       const lessons: unknown[] = [];
       for (const region of plan.regions) {
         setStage({ phase: "parts", done: region.index, total: plan.total, pages: plan.pages, chars: plan.chars });
-        let part: { kind: string; lessons?: unknown[]; message?: string } | null = null;
+        let part: PartAnswer | null = null;
         // The model account throttles per minute, so a part that comes back
         // "busy" is waited for and asked again instead of ending the run.
         for (let attempt = 0; attempt < 4; attempt += 1) {
@@ -193,7 +196,7 @@ function TextIngest({ kind }: { kind: "article" | "pdf" | "notes" }) {
               chapters: region.chapters ?? [],
             }),
           });
-          part = (await retry.json().catch(() => null)) as typeof part;
+          part = (await retry.json().catch(() => null)) as PartAnswer | null;
           if (part && part.kind === "region" && Array.isArray(part.lessons)) break;
           if (retry.status !== 503 || attempt === 3) break;
           await new Promise((resolve) => setTimeout(resolve, (attempt + 1) * 15000));
