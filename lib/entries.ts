@@ -57,6 +57,7 @@ export async function listPublished(limit = 60): Promise<Entry[]> {
     .select(COLUMNS)
     .eq("status", "published")
     .order("published_at", { ascending: false })
+    .order("id") // Keep page boundaries stable when published times tie.
     .limit(limit);
 
   if (error) throw new Error(`قراءة المدخلات فشلت: ${error.message}`);

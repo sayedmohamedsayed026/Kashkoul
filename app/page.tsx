@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 
 import { AskBox } from "@/components/AskBox";
+import { EntryFilters, EntryPagination } from "@/components/EntryListingControls";
 import { EntrySearch } from "@/components/EntrySearch";
 import { NoteRow } from "@/components/NoteRow";
 import { listPartsByEntry, listPublished } from "@/lib/entries";
+import { paginateEntries, readListingParams, type ListingParams } from "@/lib/entry-listing";
 import { hasModel } from "@/lib/ask/model";
 import { countTags, resultCount, searchEntries } from "@/lib/search";
+import { SOURCE_LABELS, SOURCE_TYPES } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -21,20 +24,22 @@ export const metadata: Metadata = {
 };
 
 type Props = {
-  searchParams: Promise<{ q?: string; tag?: string }>;
+  searchParams: Promise<ListingParams>;
 };
 
 export default async function HomePage({ searchParams }: Props) {
-  const params = await searchParams;
-  const q = (params.q ?? "").trim();
-  const tag = (params.tag ?? "").trim();
+  const { filters, requestedPage } = readListingParams(await searchParams);
+  const { q, tag, type } = filters;
 
   const all = await listPublished(500);
-  // The words a reader remembers are as often inside a chapter as in the title,
-  // so a search reads the parts too. No search, no extra query.
-  const parts = q ? await listPartsByEntry(all.map((entry) => entry.id)) : undefined;
-  const hits = searchEntries(all, { q, tag }, parts);
-  const filtering = Boolean(q || tag);
+  const types = SOURCE_TYPES.filter((name) => type === name || all.some((entry) => entry.sourceType === name));
+  const ofType = type ? all.filter((entry) => entry.sourceType === type) : all;
+  const candidates = tag ? ofType.filter((entry) => entry.tags.includes(tag)) : ofType;
+  // Only look inside chapters on a text search, and only for eligible entries.
+  const parts = q ? await listPartsByEntry(candidates.map((entry) => entry.id)) : undefined;
+  const hits = searchEntries(candidates, { q }, parts);
+  const { page, totalPages, visible } = paginateEntries(hits, requestedPage);
+  const filtering = Boolean(q || tag || type);
 
   return (
     <>
@@ -44,7 +49,7 @@ export default async function HomePage({ searchParams }: Props) {
           كل حاجة بتتعلمها بتتحوّل لمدخلة واحدة بنفس الشكل: نقاط، مصطلحات، والكود
           لو فيه. مش أرشيف، ده اللي لسه فاكره.
         </p>
-        <EntrySearch q={q} tag={tag} tags={countTags(all)} />
+        <EntrySearch {...filters} />
       </section>
 
       <AskBox modelReady={hasModel()} />
@@ -55,11 +60,14 @@ export default async function HomePage({ searchParams }: Props) {
           <span className="section-count">{String(hits.length).padStart(2, "0")}</span>
         </div>
 
+        <EntryFilters filters={filters} types={types} tags={countTags(ofType)} />
+
         {filtering ? (
           <p className="search__count">
             {resultCount(hits.length)}
             {q ? ` فيها «${q}»` : ""}
-            {tag ? ` في #${tag}` : ""}
+            {tag ? <> بوسم <bdi>#{tag}</bdi></> : null}
+            {type ? ` · ${SOURCE_LABELS[type]}` : ""}
           </p>
         ) : null}
 
@@ -67,10 +75,8 @@ export default async function HomePage({ searchParams }: Props) {
           <p className="empty-note">
             {filtering ? (
               <>
-                مفيش مدخلات تطابق {q ? `«${q}»` : ""}
-                {q && tag ? " في " : ""}
-                {tag ? `#${tag}` : ""}.{" "}
-                <a className="kk-link" href="/">
+                مفيش مدخلات بالبحث أو الفلاتر دي. {" "}
+                <a className="kk-link" href="/#entries">
                   شوف كل المدخلات
                 </a>
                 .
@@ -80,11 +86,15 @@ export default async function HomePage({ searchParams }: Props) {
             )}
           </p>
         ) : (
-          <ul className="index">
-            {hits.map((hit) => (
-              <NoteRow key={hit.entry.id} entry={hit.entry} hit={hit.part} />
-            ))}
-          </ul>
+          <>
+            <EntryPagination filters={filters} page={page} totalPages={totalPages} />
+            <ul className="index">
+              {visible.map((hit) => (
+                <NoteRow key={hit.entry.id} entry={hit.entry} hit={hit.part} />
+              ))}
+            </ul>
+            <EntryPagination filters={filters} page={page} totalPages={totalPages} bottom />
+          </>
         )}
       </section>
     </>
