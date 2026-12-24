@@ -627,6 +627,11 @@ html[data-kk-theme="dark"] {
   line-height: var(--kk-small-leading);
   color: var(--kk-ink-soft);
 }
+/* The status tabs: the same chip row the entries listing uses, sitting under
+   the search box and above the count line. */
+.tracker__tabs {
+  margin-block: 0 var(--kk-space-4);
+}
 .tracker__summary strong {
   color: var(--kk-ink);
   font-weight: 600;

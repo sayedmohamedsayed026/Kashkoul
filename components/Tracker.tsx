@@ -6,8 +6,10 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { createClient, type Session } from "@supabase/supabase-js";
 
 import {
+  OUTCOME_LABELS,
+  OUTCOME_TABS,
   daysBetween,
-  isDraft,
+  outcomeFromParam,
   replyState,
   trackerHref,
   type ApplicationRow,
@@ -48,6 +50,7 @@ type Draft = {
   field: string;
   stack: string;
   replied: boolean;
+  status: string;
   notes: string;
 };
 
@@ -59,20 +62,24 @@ function draftFrom(row: ApplicationRow): Draft {
     field: row.field ?? "",
     stack: row.stack.join(", "),
     replied: row.replied,
+    status: row.status ?? "",
     notes: row.notes ?? "",
   };
 }
 
 export function Tracker() {
-  // The search lives in the address bar, so a filtered list can be refreshed,
-  // bookmarked or sent to himself, and the back button walks the searches back.
+  // The search and the status tab both live in the address bar, so a filtered
+  // list can be refreshed, bookmarked or sent to himself, and the back button
+  // walks the filters back. They are independent: one does not clear the other.
   const params = useSearchParams();
   const router = useRouter();
   const to = (params.get("to") ?? "").trim();
+  const outcome = outcomeFromParam(params.get("outcome"));
 
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [rows, setRows] = useState<ApplicationRow[]>([]);
   const [total, setTotal] = useState<number | null>(null);
+  const [counts, setCounts] = useState<Record<string, number> | null>(null);
   const [term, setTerm] = useState(to);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -100,13 +107,17 @@ export function Tracker() {
     };
   }, []);
 
-  const load = useCallback(async (active: Session, search: string) => {
-    // The filter is the server's job: it gets the word and answers with the
-    // rows that match, so the page never holds the whole list to sift through.
-    const query = search ? `?${new URLSearchParams({ to: search })}` : "";
+  const load = useCallback(async (active: Session, search: string, status: string) => {
+    // The filters are the server's job: it gets the word and the tab and answers
+    // with the rows that match both, so the page never holds the whole list to
+    // sift through.
+    const query = new URLSearchParams();
+    if (search) query.set("to", search);
+    if (status) query.set("outcome", status);
+    const suffix = query.toString() ? `?${query.toString()}` : "";
     setLoading(true);
     try {
-      const response = await api(`/api/tracker${query}`, { token: active.access_token, method: "GET" });
+      const response = await api(`/api/tracker${suffix}`, { token: active.access_token, method: "GET" });
       if (!response.ok) {
         setLoadError(response.status === 401 ? "الجلسة انتهت، ادخل تاني." : "مش قادر أجيب القايمة دلوقتي.");
         return;
@@ -114,22 +125,25 @@ export function Tracker() {
       const data = (await response.json()) as {
         applications: ApplicationRow[];
         total: number | null;
+        counts: Record<string, number> | null;
       };
       setLoadError(null);
       setRows(data.applications);
       setTotal(data.total);
+      setCounts(data.counts);
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    if (session) void load(session, to);
+    if (session) void load(session, to, outcome ?? "");
     else {
       setRows([]);
       setTotal(null);
+      setCounts(null);
     }
-  }, [session, load, to]);
+  }, [session, load, to, outcome]);
 
   // A search that arrives from the address bar (refresh, back button, a link)
   // is what the box should show too.
@@ -138,7 +152,7 @@ export function Tracker() {
   }, [to]);
 
   function goTo(search: string) {
-    router.replace(trackerHref(params, search), { scroll: false });
+    router.replace(trackerHref(params, { to: search }), { scroll: false });
   }
 
   function submitSearch(event: React.FormEvent) {
@@ -150,7 +164,9 @@ export function Tracker() {
 
   const summary = useMemo(() => {
     if (rows.length === 0) return null;
-    const waiting = rows.filter((row) => !row.replied && !isDraft(row));
+    // The waiting rows are the ones the "مستني" tab holds, so the sentence and
+    // the tab can never give two different numbers.
+    const waiting = rows.filter((row) => row.outcome === "waiting");
     const oldest = waiting.reduce<ApplicationRow | null>((worst, row) => {
       if (!worst) return row;
       return daysBetween(row.applied_at, today) > daysBetween(worst.applied_at, today) ? row : worst;
@@ -158,10 +174,22 @@ export function Tracker() {
     return {
       total: rows.length,
       waiting: waiting.length,
-      drafts: rows.filter(isDraft).length,
+      drafts: rows.filter((row) => row.outcome === "draft").length,
       oldest: oldest && daysBetween(oldest.applied_at, today) >= 7 ? oldest : null,
     };
   }, [rows, today]);
+
+  // What the line above the list says while a filter is on: how many of the
+  // total he is looking at, and which filters produced that number.
+  const filterLine = useMemo(() => {
+    if (!to && !outcome) return null;
+    const label = outcome ? OUTCOME_LABELS[outcome] : "";
+    const shown = rows.length;
+    const ofTotal = total !== null && total !== shown ? ` من أصل ${total}` : "";
+    if (to && label) return `${shown}${ofTotal} تقديم اتبعت على «${to}» وحالته «${label}»`;
+    if (to) return `${shown}${ofTotal} تقديم اتبعت على «${to}»`;
+    return `${shown}${ofTotal} تقديم حالته «${label}»`;
+  }, [rows.length, to, outcome, total]);
 
   async function submitGate(event: React.FormEvent) {
     event.preventDefault();
@@ -223,6 +251,9 @@ export function Tracker() {
             .map((item) => item.trim())
             .filter(Boolean),
           replied: draft.replied,
+          // Blank means "keep reading it from the mail", which is what null
+          // says to the database.
+          status: draft.status || null,
           notes: draft.notes.trim() || null,
         }),
       });
@@ -347,14 +378,38 @@ export function Tracker() {
         ) : null}
       </form>
 
+      {/* One tab per state a row can actually be in, with how many rows the
+          current search would leave in each, so a tab is never a blind click. */}
+      <nav className="tag-filter tracker__tabs" aria-label="فلتر حسب الحالة">
+        <Link
+          className={`kk-tag kk-tag--ar${outcome ? "" : " kk-tag--on"}`}
+          href={trackerHref(params, { outcome: "" })}
+          prefetch={false}
+          scroll={false}
+          aria-current={outcome ? undefined : "true"}
+        >
+          الكل
+          {counts && total !== null ? <span className="chip-count">{total}</span> : null}
+        </Link>
+        {OUTCOME_TABS.map((tab) => (
+          <Link
+            key={tab}
+            className={`kk-tag kk-tag--ar${outcome === tab ? " kk-tag--on" : ""}`}
+            href={trackerHref(params, { outcome: tab })}
+            prefetch={false}
+            scroll={false}
+            aria-current={outcome === tab ? "true" : undefined}
+          >
+            {OUTCOME_LABELS[tab]}
+            {counts ? <span className="chip-count">{counts[tab] ?? 0}</span> : null}
+          </Link>
+        ))}
+      </nav>
+
       {loadError ? <p className="empty-note">{loadError}</p> : null}
 
-      {to ? (
-        <p className="search__count">
-          {loading
-            ? "بيدوّر…"
-            : `${rows.length}${total !== null && total !== rows.length ? ` من أصل ${total}` : ""} تقديم اتبعت على «${to}»`}
-        </p>
+      {filterLine ? (
+        <p className="search__count">{loading ? "بيدوّر…" : filterLine}</p>
       ) : summary ? (
         <p className="tracker__summary">
           قدمت في <span className="kk-meta">{summary.total}</span> شركة،{" "}
@@ -377,10 +432,14 @@ export function Tracker() {
 
       {rows.length === 0 && !loadError && !loading ? (
         <p className="empty-note">
-          {to ? (
+          {to || outcome ? (
             <>
-              مفيش تقديمات اتبعتت على العنوان ده.{" "}
-              <Link className="kk-link" href={trackerHref(params, "")}>
+              {to && outcome
+                ? "مفيش تقديمات بالبحث والحالة دول."
+                : to
+                  ? "مفيش تقديمات اتبعتت على العنوان ده."
+                  : "مفيش تقديمات بالحالة دي."}{" "}
+              <Link className="kk-link" href={trackerHref(params, { to: "", outcome: "" })}>
                 شوف الكل
               </Link>
             </>
@@ -410,11 +469,11 @@ export function Tracker() {
                 ) : null}
                 <span
                   className={
-                    row.replied
-                      ? "app__state app__state--replied"
-                      : isDraft(row)
-                        ? "app__state app__state--draft"
-                        : "app__state"
+                    row.outcome === "draft"
+                      ? "app__state app__state--draft"
+                      : row.outcome === "waiting"
+                        ? "app__state"
+                        : "app__state app__state--replied"
                   }
                 >
                   {replyState(row, today)}
@@ -478,6 +537,20 @@ export function Tracker() {
                       value={draft.stack}
                       onChange={(event) => setDraft({ ...draft, stack: event.target.value })}
                     />
+                  </label>
+                  <label className="kk-meta-ar">
+                    الحالة
+                    <select
+                      className="ask__input"
+                      value={draft.status}
+                      onChange={(event) => setDraft({ ...draft, status: event.target.value })}
+                    >
+                      <option value="">زي ما الإيميل بيقول</option>
+                      <option value="waiting">مستني</option>
+                      <option value="interview">مقابلة</option>
+                      <option value="rejected">رفض</option>
+                      <option value="accepted">قبول</option>
+                    </select>
                   </label>
                   <label className="app__check kk-meta-ar">
                     <input

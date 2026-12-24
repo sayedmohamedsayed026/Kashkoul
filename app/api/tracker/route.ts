@@ -1,5 +1,5 @@
 import { viewerFromRequest } from "@/lib/tracker-auth";
-import { sentToPattern, type ApplicationRow } from "@/lib/tracker";
+import { outcomeFromParam, sentToPattern, type ApplicationOutcome, type ApplicationRow } from "@/lib/tracker";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,6 +14,7 @@ const FIELDS = [
   "replied",
   "replied_at",
   "reply_kind",
+  "status",
   "field",
   "field_inferred",
   "stack",
@@ -39,16 +40,20 @@ function unauthorized(): Response {
  * Everything this user has applied to, newest first. Reading is his session
  * only; writing from outside happens in /api/tracker/ingest.
  *
- * `?to=` narrows it to the addresses that contain what he typed. The match
- * happens in Postgres, not in the page: the browser never holds the whole list
- * to sift through, and the answer stays right as the list grows.
+ * `?to=` narrows it to the addresses that contain what he typed, and
+ * `?outcome=` to one state (waiting, replied, interview, rejected, accepted,
+ * draft). Both matches happen in Postgres, not in the page: the browser never
+ * holds the whole list to sift through, and the answer stays right as the list
+ * grows. The two compose - a search inside one tab is one query.
  */
 export async function GET(request: Request): Promise<Response> {
   const auth = await viewerFromRequest(request);
   if (!auth) return unauthorized();
 
-  const to = (new URL(request.url).searchParams.get("to") ?? "").trim();
+  const search = new URL(request.url).searchParams;
+  const to = (search.get("to") ?? "").trim();
   const pattern = sentToPattern(to);
+  const outcome = outcomeFromParam(search.get("outcome"));
 
   let query = auth.db
     .from("applications")
@@ -56,6 +61,7 @@ export async function GET(request: Request): Promise<Response> {
     .eq("hidden", false)
     .order("applied_at", { ascending: false });
   if (pattern) query = query.ilike("sent_to", pattern);
+  if (outcome) query = query.eq("outcome", outcome);
 
   const { data, error } = await query;
 
@@ -64,18 +70,31 @@ export async function GET(request: Request): Promise<Response> {
     return Response.json({ error: "list-failed" }, { status: 502 });
   }
 
-  // How many there are altogether, so a search can say "3 of 41" instead of
-  // leaving him wondering what the rest of the list looks like.
+  // How many there are in each tab, under the same search, so the tabs can
+  // show what clicking one would give him and the count line can say "3 of 41"
+  // instead of leaving him wondering what the rest of the list looks like.
+  // One column, not the rows: the list itself is still the server's answer.
+  let countsQuery = auth.db.from("applications").select("outcome").eq("hidden", false);
+  if (pattern) countsQuery = countsQuery.ilike("sent_to", pattern);
+  const counted = await countsQuery;
+
+  let counts: Record<string, number> | null = null;
   let total: number | null = null;
-  if (pattern) {
-    const counted = await auth.db
-      .from("applications")
-      .select("id", { count: "exact", head: true })
-      .eq("hidden", false);
-    if (!counted.error) total = counted.count ?? null;
+  if (!counted.error) {
+    counts = {};
+    for (const row of (counted.data ?? []) as { outcome: ApplicationOutcome }[]) {
+      counts[row.outcome] = (counts[row.outcome] ?? 0) + 1;
+    }
+    total = (counted.data ?? []).length;
   }
 
-  return Response.json({ applications: (data ?? []) as ApplicationRow[], to: to || null, total });
+  return Response.json({
+    applications: (data ?? []) as ApplicationRow[],
+    to: to || null,
+    outcome,
+    total,
+    counts,
+  });
 }
 
 /** His corrections. A field or stack he writes stops being marked as inferred. */
