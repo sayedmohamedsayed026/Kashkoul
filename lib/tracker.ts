@@ -7,6 +7,8 @@ export type ApplicationRow = {
   role: string | null;
   applied_at: string;
   channel: string;
+  /** The address the application went to, lowercased. Null on rows that predate it. */
+  sent_to: string | null;
   source_email_id: string | null;
   source_subject: string | null;
   replied: boolean;
@@ -34,6 +36,34 @@ export function daysBetween(fromISO: string, toISO: string): number {
 /** A row can exist before it is sent: a draft is not waiting on anyone. */
 export function isDraft(row: ApplicationRow): boolean {
   return row.channel === "draft";
+}
+
+/**
+ * What he typed, as a LIKE pattern, or null when he typed nothing.
+ *
+ * His text is matched as text: % and _ are wildcards to LIKE, so they are
+ * escaped here instead of quietly turning "50%" into "anything after 50".
+ * Case does not matter, which is why the caller uses ilike.
+ */
+export function sentToPattern(input: string): string | null {
+  const query = input.trim();
+  if (!query) return null;
+  return `%${query.replace(/[\\%_]/g, (character) => `\\${character}`)}%`;
+}
+
+/**
+ * The tracker's own URL with `to` set, and blank meaning no search.
+ *
+ * Every other parameter is carried through untouched, so a filter added to the
+ * page later keeps working without touching this function or the search box.
+ */
+export function trackerHref(params: URLSearchParams | string, to: string): string {
+  const next = new URLSearchParams(typeof params === "string" ? params : params.toString());
+  const query = to.trim();
+  if (query) next.set("to", query);
+  else next.delete("to");
+  const search = next.toString();
+  return `/tracker${search ? `?${search}` : ""}`;
 }
 
 /** The one line that answers "what happened with this one". */

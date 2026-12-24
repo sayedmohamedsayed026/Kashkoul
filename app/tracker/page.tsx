@@ -3,6 +3,10 @@ import Link from "next/link";
 
 import { Tracker } from "@/components/Tracker";
 
+// Private, and read through a session: nothing here is worth prerendering, and
+// the page reads its search out of the address bar.
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "متابعة التقديمات",
   // A private page that happens to live on a public site: keep it out of search

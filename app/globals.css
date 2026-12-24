@@ -616,6 +616,11 @@ html[data-kk-theme="dark"] {
   padding-block-end: var(--kk-space-3);
   margin-block-end: var(--kk-space-5);
 }
+/* The email search sits under the bar and above the list, on the same line
+   rhythm as the entries search. */
+.tracker__search {
+  margin: 0 0 var(--kk-space-4);
+}
 .tracker__summary {
   margin: 0 0 var(--kk-space-5);
   font-size: var(--kk-small);
@@ -683,6 +688,17 @@ html[data-kk-theme="dark"] {
 .app__domain {
   font-family: var(--kk-font-mono);
   font-size: var(--kk-meta);
+}
+/* The inbox the application went to: an address, so mono and left to right
+   inside an Arabic line. Not uppercased, unlike .kk-meta: the address is shown
+   exactly as it is, or it is not the address that was used. */
+.app__sent-to {
+  font-family: var(--kk-font-mono);
+  font-size: var(--kk-meta);
+  letter-spacing: var(--kk-meta-tracking);
+  text-transform: none;
+  direction: ltr;
+  unicode-bidi: isolate;
 }
 .app__facts {
   display: grid;

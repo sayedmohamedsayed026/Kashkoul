@@ -1,5 +1,5 @@
 import { viewerFromRequest } from "@/lib/tracker-auth";
-import type { ApplicationRow } from "@/lib/tracker";
+import { sentToPattern, type ApplicationRow } from "@/lib/tracker";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -10,6 +10,7 @@ const FIELDS = [
   "role",
   "applied_at",
   "channel",
+  "sent_to",
   "replied",
   "replied_at",
   "reply_kind",
@@ -37,22 +38,44 @@ function unauthorized(): Response {
 /**
  * Everything this user has applied to, newest first. Reading is his session
  * only; writing from outside happens in /api/tracker/ingest.
+ *
+ * `?to=` narrows it to the addresses that contain what he typed. The match
+ * happens in Postgres, not in the page: the browser never holds the whole list
+ * to sift through, and the answer stays right as the list grows.
  */
 export async function GET(request: Request): Promise<Response> {
   const auth = await viewerFromRequest(request);
   if (!auth) return unauthorized();
 
-  const { data, error } = await auth.db
+  const to = (new URL(request.url).searchParams.get("to") ?? "").trim();
+  const pattern = sentToPattern(to);
+
+  let query = auth.db
     .from("applications")
     .select("*")
     .eq("hidden", false)
     .order("applied_at", { ascending: false });
+  if (pattern) query = query.ilike("sent_to", pattern);
+
+  const { data, error } = await query;
 
   if (error) {
     console.error("tracker list failed", error.message);
     return Response.json({ error: "list-failed" }, { status: 502 });
   }
-  return Response.json({ applications: (data ?? []) as ApplicationRow[] });
+
+  // How many there are altogether, so a search can say "3 of 41" instead of
+  // leaving him wondering what the rest of the list looks like.
+  let total: number | null = null;
+  if (pattern) {
+    const counted = await auth.db
+      .from("applications")
+      .select("id", { count: "exact", head: true })
+      .eq("hidden", false);
+    if (!counted.error) total = counted.count ?? null;
+  }
+
+  return Response.json({ applications: (data ?? []) as ApplicationRow[], to: to || null, total });
 }
 
 /** His corrections. A field or stack he writes stops being marked as inferred. */

@@ -1,9 +1,17 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { createClient, type Session } from "@supabase/supabase-js";
 
-import { daysBetween, isDraft, replyState, type ApplicationRow } from "@/lib/tracker";
+import {
+  daysBetween,
+  isDraft,
+  replyState,
+  trackerHref,
+  type ApplicationRow,
+} from "@/lib/tracker";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -36,6 +44,7 @@ function Inferred({ show }: { show: boolean }) {
 type Draft = {
   company: string;
   role: string;
+  sentTo: string;
   field: string;
   stack: string;
   replied: boolean;
@@ -46,6 +55,7 @@ function draftFrom(row: ApplicationRow): Draft {
   return {
     company: row.company,
     role: row.role ?? "",
+    sentTo: row.sent_to ?? "",
     field: row.field ?? "",
     stack: row.stack.join(", "),
     replied: row.replied,
@@ -54,8 +64,17 @@ function draftFrom(row: ApplicationRow): Draft {
 }
 
 export function Tracker() {
+  // The search lives in the address bar, so a filtered list can be refreshed,
+  // bookmarked or sent to himself, and the back button walks the searches back.
+  const params = useSearchParams();
+  const router = useRouter();
+  const to = (params.get("to") ?? "").trim();
+
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [rows, setRows] = useState<ApplicationRow[]>([]);
+  const [total, setTotal] = useState<number | null>(null);
+  const [term, setTerm] = useState(to);
+  const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
@@ -81,21 +100,51 @@ export function Tracker() {
     };
   }, []);
 
-  const load = useCallback(async (active: Session) => {
-    const response = await api("/api/tracker", { token: active.access_token, method: "GET" });
-    if (!response.ok) {
-      setLoadError(response.status === 401 ? "الجلسة انتهت، ادخل تاني." : "مش قادر أجيب القايمة دلوقتي.");
-      return;
+  const load = useCallback(async (active: Session, search: string) => {
+    // The filter is the server's job: it gets the word and answers with the
+    // rows that match, so the page never holds the whole list to sift through.
+    const query = search ? `?${new URLSearchParams({ to: search })}` : "";
+    setLoading(true);
+    try {
+      const response = await api(`/api/tracker${query}`, { token: active.access_token, method: "GET" });
+      if (!response.ok) {
+        setLoadError(response.status === 401 ? "الجلسة انتهت، ادخل تاني." : "مش قادر أجيب القايمة دلوقتي.");
+        return;
+      }
+      const data = (await response.json()) as {
+        applications: ApplicationRow[];
+        total: number | null;
+      };
+      setLoadError(null);
+      setRows(data.applications);
+      setTotal(data.total);
+    } finally {
+      setLoading(false);
     }
-    const data = (await response.json()) as { applications: ApplicationRow[] };
-    setLoadError(null);
-    setRows(data.applications);
   }, []);
 
   useEffect(() => {
-    if (session) void load(session);
-    else setRows([]);
-  }, [session, load]);
+    if (session) void load(session, to);
+    else {
+      setRows([]);
+      setTotal(null);
+    }
+  }, [session, load, to]);
+
+  // A search that arrives from the address bar (refresh, back button, a link)
+  // is what the box should show too.
+  useEffect(() => {
+    setTerm(to);
+  }, [to]);
+
+  function goTo(search: string) {
+    router.replace(trackerHref(params, search), { scroll: false });
+  }
+
+  function submitSearch(event: React.FormEvent) {
+    event.preventDefault();
+    goTo(term);
+  }
 
   const today = todayISO();
 
@@ -167,6 +216,7 @@ export function Tracker() {
           id,
           company: draft.company.trim(),
           role: draft.role.trim() || null,
+          sent_to: draft.sentTo.trim().toLowerCase() || null,
           field: draft.field.trim() || null,
           stack: draft.stack
             .split(",")
@@ -267,9 +317,45 @@ export function Tracker() {
         </button>
       </div>
 
+      <form className="search tracker__search" role="search" onSubmit={submitSearch}>
+        <input
+          className="search__input"
+          type="text"
+          name="to"
+          dir="ltr"
+          autoComplete="off"
+          spellCheck={false}
+          value={term}
+          onChange={(event) => setTerm(event.target.value)}
+          placeholder="hr@company.com"
+          aria-label="بحث بالإيميل اللي التقديم اتبعت عليه"
+        />
+        <button className="kk-btn kk-btn--primary" type="submit" disabled={loading}>
+          بحث
+        </button>
+        {to ? (
+          <button
+            className="kk-btn"
+            type="button"
+            onClick={() => {
+              setTerm("");
+              goTo("");
+            }}
+          >
+            الكل
+          </button>
+        ) : null}
+      </form>
+
       {loadError ? <p className="empty-note">{loadError}</p> : null}
 
-      {summary ? (
+      {to ? (
+        <p className="search__count">
+          {loading
+            ? "بيدوّر…"
+            : `${rows.length}${total !== null && total !== rows.length ? ` من أصل ${total}` : ""} تقديم اتبعت على «${to}»`}
+        </p>
+      ) : summary ? (
         <p className="tracker__summary">
           قدمت في <span className="kk-meta">{summary.total}</span> شركة،{" "}
           <span className="kk-meta">{summary.waiting}</span> لسه مستني رد.
@@ -289,8 +375,19 @@ export function Tracker() {
         </p>
       ) : null}
 
-      {rows.length === 0 && !loadError ? (
-        <p className="empty-note">مفيش تقديمات متسجلة لسه.</p>
+      {rows.length === 0 && !loadError && !loading ? (
+        <p className="empty-note">
+          {to ? (
+            <>
+              مفيش تقديمات اتبعتت على العنوان ده.{" "}
+              <Link className="kk-link" href={trackerHref(params, "")}>
+                شوف الكل
+              </Link>
+            </>
+          ) : (
+            "مفيش تقديمات متسجلة لسه."
+          )}
+        </p>
       ) : null}
 
       <ul className="tracker__list">
@@ -306,6 +403,11 @@ export function Tracker() {
 
               <div className="app__line">
                 <span className="kk-meta">{row.applied_at}</span>
+                {row.sent_to ? (
+                  <span className="app__sent-to kk-meta" dir="ltr">
+                    {row.sent_to}
+                  </span>
+                ) : null}
                 <span
                   className={
                     row.replied
@@ -348,6 +450,16 @@ export function Tracker() {
                       className="ask__input"
                       value={draft.role}
                       onChange={(event) => setDraft({ ...draft, role: event.target.value })}
+                    />
+                  </label>
+                  <label className="kk-meta-ar">
+                    الإيميل اللي اتبعت عليه
+                    <input
+                      className="ask__input"
+                      type="email"
+                      dir="ltr"
+                      value={draft.sentTo}
+                      onChange={(event) => setDraft({ ...draft, sentTo: event.target.value })}
                     />
                   </label>
                   <label className="kk-meta-ar">

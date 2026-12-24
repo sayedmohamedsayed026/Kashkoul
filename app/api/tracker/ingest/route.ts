@@ -20,6 +20,7 @@ export const dynamic = "force-dynamic";
  *     "role": "Web Development instructor",
  *     "date": "2026-12-10",                   the day it was drafted or sent
  *     "status": "draft" | "sent" | "replied", default "sent"
+ *     "sent_to": "hr@company.com",            the address it was sent to
  *     "link": "https://...",                  the posting, shown as المصدر
  *     "field": "what the company works in",
  *     "stack": ["Node.js", "React"],
@@ -38,6 +39,7 @@ type Body = {
   company?: string;
   role?: string | null;
   date?: string | null;
+  sent_to?: string | null;
   status?: Status;
   link?: string | null;
   field?: string | null;
@@ -70,6 +72,24 @@ function isDate(value: unknown): value is string {
   return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
 }
 
+/**
+ * The address a caller says the mail went to, or undefined when it does not say.
+ *
+ * undefined and null are different answers: undefined leaves whatever the row
+ * already holds alone (an older caller that never heard of the field must not
+ * erase it), null clears it, and a value that is not an address is refused
+ * rather than stored as something the search would then never find.
+ */
+function readSentTo(value: unknown): { ok: true; value: string | null | undefined } | { ok: false } {
+  if (value === undefined) return { ok: true, value: undefined };
+  if (value === null) return { ok: true, value: null };
+  const address = String(value).trim().toLowerCase();
+  if (!address) return { ok: true, value: null };
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)
+    ? { ok: true, value: address }
+    : { ok: false };
+}
+
 export async function POST(request: Request): Promise<Response> {
   const url = envValue("NEXT_PUBLIC_SUPABASE_URL");
   const serviceKey = envValue("SUPABASE_SERVICE_ROLE_KEY");
@@ -100,6 +120,10 @@ export async function POST(request: Request): Promise<Response> {
     body.status === "draft" || body.status === "replied" ? body.status : "sent";
   const date = isDate(body.date) ? body.date : new Date().toISOString().slice(0, 10);
   const stack = Array.isArray(body.stack) ? body.stack.filter((item) => typeof item === "string") : [];
+  const sentTo = readSentTo(body.sent_to);
+  if (!sentTo.ok) {
+    return Response.json({ error: "bad-sent-to", message: "sent_to must be an email address." }, { status: 400 });
+  }
 
   // The tracker has exactly one owner; the service key writes for that account.
   const listed = await fetch(`${url}/auth/v1/admin/users?page=1&per_page=2`, {
@@ -127,6 +151,7 @@ export async function POST(request: Request): Promise<Response> {
     role,
     applied_at: date,
     channel: status === "draft" ? "draft" : "email",
+    ...(sentTo.value === undefined ? {} : { sent_to: sentTo.value }),
     replied: status === "replied",
     field: (body.field ?? "").trim() || null,
     field_inferred: Boolean((body.field ?? "").trim()),
